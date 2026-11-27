@@ -92,6 +92,16 @@ def run():
         for (_,y),angles in groups.items():
             assert max(angles)-min(angles)<1e-9, '同心刻度必須整組同速同向'
             assert all(angle>0 for angle in angles) if y<0 else all(angle<0 for angle in angles)
+        assert page.evaluate('''()=>{
+            angelVisual.stop();
+            const original=angelVisual.drawHuman,renderer=angelVisual.avatarRenderer,samples=[];
+            angelVisual.avatarRenderer=null;
+            angelVisual.drawHuman=points=>samples.push(points.slice(0,20));
+            for(const time of [0,angelVisual.rotationPeriod/2,angelVisual.rotationPeriod])angelVisual.draw(time);
+            angelVisual.drawHuman=original;angelVisual.avatarRenderer=renderer;angelVisual.start();
+            const delta=(a,b)=>Math.max(...a.map((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1])));
+            return delta(samples[0],samples[2])<1e-6&&delta(samples[0],samples[1])>1;
+        }'''), '人形依既有週期完成一圈，回退投影保持一致'
         expect(page.locator('#diskUsage')).to_contain_text('% USED')
         disk_usage=api.get_disk_usage
         api.get_disk_usage=lambda:{'ok':True,'value':{'total':4_000_000_000,'used':1_280_000_000}}

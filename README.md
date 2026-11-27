@@ -77,10 +77,10 @@ py -3 -m venv .venv
 - Angel標題下顯示App所在磁碟區總容量（十進位GB）及已用百分比，來自Python讀取實際磁碟資料，開啟及顯示期間每分鐘刷新；無法讀取顯示 `DISK UNAVAILABLE`，不填入虛構容量。
 - 畫面內 `ANGEL PLAYER` 大標題置於右半部，末尾R靠右保留留白；下方容量／使用率對齊標題A的左緣，整組隨視窗寬度定位。標題、說明及容量區背景透明，不加深色底板或背景漸層。
 - HEAD／TORSO／ARMS／LEGS四個部位按鈕位於右下獨立控制區，選擇時高亮對應線框。資訊面板平常列出所選部位的掛載能力、各能力消耗與部位資源合計；滑鼠移入檔案／右側子選單時暫時顯示檔案資訊，移出立即恢復部位掛載。清單過長可在面板內捲動。目前尚未提供局部放大展示。
-- 中央人形以[さとむ／Anime girl body low poly](https://sketchfab.com/3d-models/anime-girl-body-low-poly-b2b267461d504a5b95976f367423d0b3)現成GLB為基礎，來源654頂點（含接縫重複點）、1,022三角面。來源是素體，沒有長髮、制服或獨立眼睛；並非立華奏角色模型。顯示時由`assets/models/avatar-pose.js`將肩寬略收窄、雙臂稍離身體自然下放、手肘微彎、手腕略向前放鬆，手掌與大腿外側保留間距；保留頭部與腿部比例，肩臂沿用固定基準姿勢；只修順肩頭外上方46個頂點，每點位移最多0.02模型單位，其餘8142個頂點及腋下內側保持相同座標，不改寫來源網格或增加骨架。
-- 後腦原本的大平板補成左右對稱的水平橢圓弧；頭頂高度及前半臉原控制點保留。焊接接縫後進行兩次實際曲面細分，輸出8,188頂點／16,352三角面，降低手臂等部位的大折面；身體原控制點每輪最多移動0.018模型單位（身高約6.8），兩輪總位移不超過0.036，維持已確認的身形比例。
-- 曲面網格放在`assets/models/avatar-mesh.js`（約750KB），作者、原始授權標示、來源、GLB SHA-256及修改說明保留在`assets/models/avatar-license.json`。來源標示Sketchfab Standard，頁面為Free Standard，不是CC0。Canvas保留旋轉、隱藏背面與四部位高亮；依收臂後旋轉半徑適配畫布，手機全身圖置於資訊面板上方，無套件、貼圖或網路依賴。重新轉換：`node tools/convert-avatar.mjs <來源.glb>`；只接受此類無骨架／動畫、矩陣變換的靜態三角網格，曲面修整由`tools/avatar-surface.mjs`執行，原GLB不變。
-- 人體分析線框另依三角邊長分成最多12等分的細格線，採桃紅色、同色較亮部位高亮及緩慢掃描亮帶；這層顯示線不回寫模型，也不影響文件或Compile。幾何驗證：`node tests/avatar_surface_check.mjs`檢查原曲面，`node tests/avatar_pose_check.mjs`檢查雙手位置、收臂寬度、外緣限幅、基準姿勢及腋下內側固定座標、上臂／前臂厚度、對稱、頭腿比例與三角面。
+- 中央人形以[さとむ／Anime girl body low poly](https://sketchfab.com/3d-models/anime-girl-body-low-poly-b2b267461d504a5b95976f367423d0b3)現成GLB為基礎，來源654頂點（含接縫重複點）、1,022三角面。來源是素體，沒有長髮、制服或獨立眼睛；並非立華奏角色模型。顯示時由`assets/models/avatar-pose.js`套用固定姿勢偏移：肩寬略收窄、腋下夾緊、雙臂自然下垂、手肘微彎、手腕略向前放鬆，手掌與大腿外側保留間距；沿用已確認控制點位置，不重新平滑肩腋、不增加骨架。
+- 人形維持來源低面拓撲：焊接接縫後514頂點／1,022三角面，不做全身細分。後腦只調整7個既有頂點，前臉、頭頂及身體原座標不因補圓而移動。肩臂、腋下及手部沿用已確認的低面控制點姿勢，腋下保持夾緊，不為避免穿插擅自外張。
+- 低面網格放在`assets/models/avatar-mesh.js`（約44KB），作者、原始授權標示、來源、GLB SHA-256及修改說明保留在`assets/models/avatar-license.json`。來源標示Sketchfab Standard，頁面為Free Standard，不是CC0。WebGL與Canvas回退保留旋轉、隱藏背面與四部位高亮；依收臂後旋轉半徑適配畫布，手機全身圖置於資訊面板上方，無套件、貼圖或網路依賴。重新轉換：`node tools/convert-avatar.mjs <來源.glb>`；只接受此類無骨架／動畫、矩陣變換的靜態三角網格，曲面修整由`tools/avatar-surface.mjs`執行，原GLB不變。
+- 人體細網格、桃紅部位高亮及掃描帶由本地WebGL Shader繪製，最多12等分只是顯示線，不新增頂點或三角面。深度測試及背面剔除讓肩腋穿插時只顯示外層，不透出內部重疊線；不裁切會破壞輪廓的交界面。不支援WebGL時以相同低面模型回退Canvas 2D。幾何與姿勢檢查：`node tests/avatar_surface_check.mjs`、`node tests/avatar_pose_check.mjs`；無視窗渲染、部位高亮、回退與版面檢查：`node tests/avatar_render_check.mjs`。
 - 右側資訊區保留能力及資源讀數，另有4行、每行3組四位十六進位字串作為虛構機械碼（`CODE / SIMULATED`）。約每秒隨機替換一組，切換部位時重建整組；只作演出，不讀取或執行真正機械碼，最小化、關閉或停止人形動畫時一併停止更新。
 - 刻度環使用寬刻度帶，刻線與數字隨半徑放大（數字12～23px），小環減少數字密度。
 - 每圈內外兩側都有刻度，數字位於兩排之間；同組各圈依刻度帶邊界緊鄰排列，只留2px。左上圓尺在前景，會遮住後方穿越的線條，刻線較粗、較亮並帶微光；左側及右下為較暗的後景層。
@@ -134,6 +134,7 @@ texts/、data/       執行時建立的個人資料（不進git／上傳包）
 .venv\Scripts\python.exe tests/catalog_check.py
 node tests/avatar_surface_check.mjs
 node tests/avatar_pose_check.mjs
+node tests/avatar_render_check.mjs
 node tests/browser_check.mjs
 ```
 

@@ -9,6 +9,7 @@ class AngelVisual {
         this.region = 'torso';
         this.frames = 0;
         this.running = false;
+        this.rotationPeriod = 10;
         this.buildHuman();
         this.canvas.dataset.vertices = this.vertices.length;
         this.canvas.dataset.faces = this.faces.length;
@@ -21,6 +22,8 @@ class AngelVisual {
     buildHuman() {
         Object.assign(this,window.createImportedMesh());
         this.vertices=window.poseAvatar(this.vertices,this.faces);
+        this.avatarRenderer=window.AvatarRenderer.create(this.vertices,this.faces);
+        this.canvas.dataset.renderer=this.avatarRenderer?'webgl':'canvas2d';
         this.bodyRadius=Math.max(...this.vertices.map(([x,,z])=>Math.hypot(x,z)))*1.08;
         // 只細分顯示線條；原模型輪廓和比例完全保留，長邊不再留下大片空白。
         this.wireDivisions=new Map(this.faces.map(face=>{
@@ -171,18 +174,20 @@ class AngelVisual {
         const topRadii=this.rulerRadii(small*.94,3);
         const topY=-Math.max(0,Math.min(h*.16,topRadii.at(-1)-24));
         topRadii.forEach((radius,i) => this.ring(w*.14,topY,radius,time*.065,360,.64,true,[30,45,90][i]));
-        const {cx,cy,scale,halfWidth}=this.humanLayout(),angle=time*Math.PI*2/10;
+        const {cx,cy,scale,halfWidth}=this.humanLayout(),angle=time*Math.PI*2/this.rotationPeriod;
         // 壓低人形背後儀表亮度，避免刻度數字穿過臉部與制服輪廓。
         const veil=ctx.createLinearGradient(cx-scale*1.3,0,cx+scale*1.3,0);
         veil.addColorStop(0,'#020c1800');veil.addColorStop(.3,'#020c18e6');
         veil.addColorStop(.7,'#020c18e6');veil.addColorStop(1,'#020c1800');
         ctx.fillStyle=veil;ctx.fillRect(cx-scale*1.3,cy-scale*3.7,scale*2.6,scale*7.1);
         const sine = Math.sin(angle), cosine = Math.cos(angle);
-        const projected = this.vertices.map(([x,y,z]) => {
-            const px=x*cosine+z*sine, depth=-x*sine+z*cosine, perspective=9/(9-depth);
-            return [cx+px*scale*perspective,cy-y*scale*perspective,depth];
-        });
-        this.drawHuman(projected,time);
+        if(!this.avatarRenderer?.draw(ctx,w,h,this.canvas.width/w,{cx,cy,scale},angle,this.region,time)) {
+            const projected = this.vertices.map(([x,y,z]) => {
+                const px=x*cosine+z*sine, depth=-x*sine+z*cosine, perspective=9/(9-depth);
+                return [cx+px*scale*perspective,cy-y*scale*perspective,depth];
+            });
+            this.drawHuman(projected,time);
+        }
         const bx=cx-scale*halfWidth,by=cy-scale*3.7,bw=scale*halfWidth*2,bh=scale*7.1;
         ctx.strokeStyle='#71ddff66';ctx.lineWidth=1;
         for(const [x,y,sx,sy] of [[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]]) {
