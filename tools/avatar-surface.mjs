@@ -43,7 +43,7 @@ export function refineSurface(input){
             }
         }
         const length=Math.hypot(...normal),n=normal.map(v=>v/length),origin=center.map(v=>v/area);
-        const boundary=[...edges.values()].filter(edge=>edge.count===1),scale=.60,lift=.10,depth=.18;
+        const boundary=[...edges.values()].filter(edge=>edge.count===1),scale=.60,lift=.02,depth=.18;
         const cap=origin.map((v,i)=>v+n[i]*depth+(i===1?lift:0)),mapping=new Map();
         // 原後腦略非共面；縮面投影到同一參考平面，保留一一對應的邊界而不收成尖點。
         for(const {a} of boundary){
