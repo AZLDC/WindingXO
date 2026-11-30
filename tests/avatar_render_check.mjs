@@ -64,13 +64,27 @@ try{
     for(const [width,height] of [[1280,800],[390,844]]){
         await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await open();
         const mesh=await evaluate('({vertices:angelVisual.vertices.length,faces:angelVisual.faces.length,renderer:angelVisual.canvas.dataset.renderer,triangles:angelVisual.avatarRenderer?.triangles})');
-        assert.equal(mesh.vertices,514);assert(mesh.faces<=1022);assert.equal(mesh.renderer,'webgl');assert.equal(mesh.triangles,mesh.faces);
+        assert.equal(mesh.vertices,523);assert.equal(mesh.faces,1040);assert.equal(mesh.renderer,'webgl');assert.equal(mesh.triangles,mesh.faces);
         if(width===1280)await measure('low-poly-shader');
+        assert.equal(await evaluate('angelVisual.avatarRenderer.normals.length'),523);
+        assert.equal(await evaluate('angelVisual.avatarRenderer.gl.getAttribLocation(angelVisual.avatarRenderer.program,"normal")>=0'),true,'實際Shader必須讀取法線attribute');
+
         await evaluate('angelVisual.stop()');
         for(const [name,phase] of [['front',0],['side',.25],['back',.5],['other-side',.75]]){
             await evaluate(`angelVisual.draw(${phase}*angelVisual.rotationPeriod)`);
             const visible=await evaluate(`(()=>{const a=angelVisual.avatarRenderer,c=a.canvas.getContext('webgl'),p=new Uint8Array(a.canvas.width*a.canvas.height*4);c.readPixels(0,0,a.canvas.width,a.canvas.height,c.RGBA,c.UNSIGNED_BYTE,p);let count=0;for(let i=3;i<p.length;i+=4)if(p[i])count++;return count;})()`);
             assert(visible>300,'各方向必須實際畫出人形');await screenshot(`${width}-${name}`);
+            if(width===1280){
+                const png=await evaluate(`(()=>{
+                    const c=document.createElement('canvas');c.width=c.height=480;const ctx=c.getContext('2d');ctx.fillStyle='#03101b';ctx.fillRect(0,0,480,480);
+                    const angle=${phase}*Math.PI*2,points=angelVisual.vertices.filter(p=>p[1]>2.58).map(([x,y,z])=>{const depth=-x*Math.sin(angle)+z*Math.cos(angle),factor=9/(9-depth);return [(x*Math.cos(angle)+z*Math.sin(angle))*factor,-y*factor];});
+                    const min=[0,1].map(i=>Math.min(...points.map(p=>p[i]))),max=[0,1].map(i=>Math.max(...points.map(p=>p[i]))),scale=Math.min(420/(max[0]-min[0]),420/(max[1]-min[1]));
+                    angelVisual.avatarRenderer.draw(ctx,480,480,1,{cx:240-(min[0]+max[0])*scale/2,cy:240-(min[1]+max[1])*scale/2,scale},angle,'head',0);
+                    return c.toDataURL('image/png').split(',')[1];
+                })()`);
+                await writeFile(join(output,`head-${name}.png`),Buffer.from(png,'base64'));
+            }
+
         }
         const colors=[];
         for(const region of ['head','torso','arms','legs']){
@@ -79,6 +93,18 @@ try{
             colors.push(await evaluate(`(()=>{const a=angelVisual.avatarRenderer,g=a.gl,p=new Uint8Array(a.canvas.width*a.canvas.height*4);g.readPixels(0,0,a.canvas.width,a.canvas.height,g.RGBA,g.UNSIGNED_BYTE,p);return p.reduce((sum,value,i)=>sum+value*(i%4+1),0);})()`));
         }
         assert.equal(new Set(colors).size,4,'切換部位必須改變Shader實際像素');
+        const normalLighting=await evaluate(`(()=>{
+            const a=angelVisual.avatarRenderer,g=a.gl;
+            const c=document.createElement('canvas');c.width=c.height=480;const ctx=c.getContext('2d');
+            const digest=()=>{a.draw(ctx,480,480,1,{cx:240,cy:240+3.08*500,scale:500},0,'head',0);const p=new Uint8Array(480*480*4);g.readPixels(0,0,480,480,g.RGBA,g.UNSIGNED_BYTE,p);return p.reduce((sum,value,i)=>sum+value*(i%4+1),0);};
+            const smooth=digest(),flat=new Float32Array(a.data);
+            for(let i=0;i<flat.length;i+=a.stride){flat[i+3]=0;flat[i+4]=0;flat[i+5]=1;}
+            g.bindBuffer(g.ARRAY_BUFFER,a.buffer);g.bufferSubData(g.ARRAY_BUFFER,0,flat);const uniform=digest();
+            g.bufferSubData(g.ARRAY_BUFFER,0,new Float32Array(a.data));angelVisual.draw(0);
+            return smooth!==uniform;
+        })()`);
+        assert(normalLighting,'法線必須實際影響頭部GPU光照像素，不能只上傳不用');
+
         const layout=await evaluate(`(()=>{
             const selectors=['.visual-heading','.angel-details','#regionControls','#fileSidebar'];
             const items=selectors.map(s=>({s,r:document.querySelector(s).getBoundingClientRect()}));
@@ -117,7 +143,7 @@ try{
     const injection=await send('Page.addScriptToEvaluateOnNewDocument',{source:`const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl'?null:original.call(this,type,...args);};`});
     await open();assert.equal(await evaluate('angelVisual.canvas.dataset.renderer'),'canvas2d');
     await evaluate('angelVisual.stop();angelVisual.draw(0)');await screenshot('390-fallback');
-    assert.equal(await evaluate('angelVisual.faces.length'),1022);
+    assert.equal(await evaluate('angelVisual.faces.length'),1040);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:injection.identifier});
     assert.deepEqual(errors,[]);
     await writeFile(join(output,'audit.json'),JSON.stringify({audit,performance},null,2));

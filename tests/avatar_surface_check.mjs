@@ -2,19 +2,36 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {createHash} from 'node:crypto';
 import {refineSurface} from '../tools/avatar-surface.mjs';
 const context=vm.createContext({window:{}});
 vm.runInContext(await readFile('assets/models/avatar-mesh.js','utf8'),context);
 const mesh=context.window.createImportedMesh();
 assert.equal(mesh.provenance.sourceTriangles,1022);
-assert(mesh.faces.length<=1022,'細線不得增加模型面數');
-assert.equal(mesh.vertices.length,514,'只焊接原模型重複頂點，不新增曲面頂點');
+assert.equal(mesh.faces.length,1040,'只允許後腦局部增加18面，不得全身加面');
+assert.equal(mesh.vertices.length,523,'後腦只增加9個共用支撐點');
+assert.equal(mesh.adjustments.addedRearTriangles,18);
+assert.equal(mesh.adjustments.addedRearVertices,9);
 assert.equal(mesh.adjustments.subdivisionPasses,0,'禁止全身細分');
 assert.equal(mesh.adjustments.originalBodyMaxDisplacement,0,'後腦修整不得改動身體');
 assert.equal(mesh.adjustments.originalFaceMaxDisplacement,0,'前臉控制點不可改動');
 assert(mesh.adjustments.roundedBackVertices>0,'後腦仍需局部補圓');
 assert.equal(Math.max(...mesh.vertices.map(p=>p[1])),3.55,'頭頂高度不變');
 for(const face of mesh.faces)assert(face.slice(0,3).every(i=>Number.isInteger(i)&&i>=0&&i<mesh.vertices.length));
+const reference=JSON.parse(await readFile('tests/fixtures/avatar-lowpoly-pose.json','utf8'));
+const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+assert.equal(hash(mesh.vertices.slice(0,514)),reference.originalControlHash,'原514個控制點保持不變');
+assert.equal(hash(mesh.vertices.map((p,i)=>[i,...p]).filter(p=>p[2]<=2.55)),reference.bodySourceHash,'身體控制點不得改動');
+assert.equal(hash(mesh.faces.filter(f=>f[3]!=='head')),reference.bodyFacesHash,'身體面數與連接不得改動');
+const support=mesh.vertices.slice(514);
+assert(support.every(p=>Math.abs(p[1]-3.08)<.000001&&p[2]<-.28),'新增點只能在後腦中段');
+assert(support.some(([x,,z])=>Math.abs(x)<.000001&&z<-.6),'後腦中間必須向外形成圓弧');
+const edges=new Map();
+for(const [a,b,c] of mesh.faces)for(const [i,j] of [[a,b],[b,c],[c,a]]){
+    const key=[Math.min(i,j),Math.max(i,j)].join(',');edges.set(key,(edges.get(key)||0)+1);
+}
+assert([...edges.values()].every(n=>n===1||n===2),'共用邊不得重疊或出現分叉');
+assert.equal([...edges.values()].filter(n=>n===1).length,6,'後腦補面不得新增破洞');
 const sample={vertices:[[0,0,0],[1,0,0],[0,1,0],[0,0,0]],faces:[[3,1,2,'torso','skin']]};
 const original=JSON.stringify(sample),refined=refineSurface(sample);
 assert.equal(JSON.stringify(sample),original,'轉檔不修改輸入');

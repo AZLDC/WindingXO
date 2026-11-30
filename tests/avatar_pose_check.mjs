@@ -7,7 +7,7 @@ for(const file of ['assets/models/avatar-mesh.js','assets/models/avatar-pose.js'
 const original=context.window.createImportedMesh(),before=JSON.stringify(original);
 const posed=context.window.poseAvatar(original.vertices,original.faces);
 const reference=JSON.parse(readFileSync('tests/fixtures/avatar-lowpoly-pose.json','utf8'));
-assert.equal(posed.length,514,'姿勢不能增加頂點');
+assert.equal(posed.length,523,'只允許後腦新增9個支撐點');
 assert.equal(JSON.stringify(original),before,'原模型不可被修改');
 for(const [i,...expected] of reference.vertices){
     if(original.vertices[i][1]>2.55)continue;

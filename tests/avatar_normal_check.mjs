@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const context=vm.createContext({window:{}});
+vm.runInContext(readFileSync('assets/js/avatar-renderer.js','utf8'),context);
+const Renderer=context.window.AvatarRenderer;
+assert.equal(typeof Renderer.vertexNormals,'function','Shader必須有實際共用頂點法線');
+const normals=Renderer.vertexNormals([[0,0,0],[1,0,0],[0,1,0],[0,0,1]],[[0,1,2],[0,3,1]]);
+for(const normal of normals)assert(Math.abs(Math.hypot(...normal)-1)<1e-7,'法線必須歸一化');
+assert(Math.abs(normals[0][1]-Math.SQRT1_2)<1e-7&&Math.abs(normals[0][2]-Math.SQRT1_2)<1e-7,'共用頂點應平滑相鄰面的法線');
+assert(normals[2][2]>.99&&normals[3][1]>.99,'非共用頂點保留其表面方向');
+console.log('PASS: shared smooth vertex normals, normalized vectors and preserved surface directions');
