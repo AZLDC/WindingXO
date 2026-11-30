@@ -6,5 +6,5 @@
   "sha256": "695075c00e871313ca71619329ed84579bb73048a8598538d90a297db7a1caf9",
   "sourceVertices": 654,
   "sourceTriangles": 1022,
-  "changes": "Scene transforms baked; uniformly scaled and centered; UV seams welded; no global subdivision; nine rear-skull edge supports add eighteen triangles. Original body topology preserved. Arms remain in the source T-pose."
+  "changes": "Scene transforms baked; uniformly scaled and centered; UV seams welded; no global subdivision; rear panel inset-extruded backward and upward to a smaller parallel fourteen-vertex cap, adding twenty-eight side triangles. Original body topology preserved. Arms remain in the source T-pose."
 }

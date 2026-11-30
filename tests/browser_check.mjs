@@ -147,14 +147,14 @@ try {
     assert.equal(await evaluate('document.getElementById("fileActions").hidden'),true,'rebuilding a list beneath a stationary pointer must not reopen it');
     await hover('#angelCanvas');
     const mesh=await evaluate(`({vertices:angelVisual.vertices.length,faces:angelVisual.faces.length,parts:[...new Set(angelVisual.faces.map(f=>f[3]))].sort(),source:angelVisual.provenance.source,sha256:angelVisual.provenance.sha256,valid:angelVisual.vertices.every(p=>p.length===3&&p.every(Number.isFinite))&&angelVisual.faces.every(f=>f.slice(0,3).every(i=>Number.isInteger(i)&&i>=0&&i<angelVisual.vertices.length))})`);
-    assert(mesh.vertices===523&&mesh.faces===1040,'只允許後腦增加18面，細線不得增加面數');
-    assert.equal(mesh.vertices,523);assert.equal(mesh.faces,1040);assert.match(mesh.source,/b2b267461d504a5b95976f367423d0b3/);assert.match(mesh.sha256,/^[a-f0-9]{64}$/);
+    assert(mesh.vertices===528&&mesh.faces===1050,'後腦平行縮面只增加28面，細線不得增加面數');
+    assert.equal(mesh.vertices,528);assert.equal(mesh.faces,1050);assert.match(mesh.source,/b2b267461d504a5b95976f367423d0b3/);assert.match(mesh.sha256,/^[a-f0-9]{64}$/);
     assert.equal(mesh.valid,true);assert.deepEqual(mesh.parts,['arms','head','legs','torso']);
     assert.equal(await evaluate(`(()=>{
         const points=JSON.stringify(angelVisual.vertices),faces=JSON.stringify(angelVisual.faces);
         const density=[...angelVisual.wireDivisions.values()];
         angelVisual.draw(0);angelVisual.draw(5.61);angelVisual.draw(11.22);
-        return density.length===1040&&density.every(n=>Number.isInteger(n)&&n>=1&&n<=12)&&density.some(n=>n>=3)&&points===JSON.stringify(angelVisual.vertices)&&faces===JSON.stringify(angelVisual.faces);
+        return density.length===1050&&density.every(n=>Number.isInteger(n)&&n>=1&&n<=12)&&density.some(n=>n>=3)&&points===JSON.stringify(angelVisual.vertices)&&faces===JSON.stringify(angelVisual.faces);
     })()`),true,'dense visual wireframe must preserve imported proportions and topology');
     await click('[data-region="head"]');assert.equal(await evaluate('angelVisual.region'),'head');await click('[data-region="torso"]');
     assert.equal(await evaluate('typeof angelVisual.rulerMetrics'),'function','ruler bands need a shared inner/outer boundary');

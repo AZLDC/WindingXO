@@ -53,7 +53,7 @@ const faces=triangles.map(ids=>{
 const refined=refineSurface({vertices,faces});
 // 6位小數誤差小於百萬分之一模型單位，避免把原GLB數十KB放大成冗長浮點文字。
 refined.vertices=refined.vertices.map(p=>p.map(v=>Number(v.toFixed(6))));
-const provenance={...doc.asset.extras,sha256:createHash('sha256').update(bytes).digest('hex'),sourceVertices:vertices.length,sourceTriangles:faces.length,changes:'Scene transforms baked; uniformly scaled and centered; UV seams welded; no global subdivision; nine rear-skull edge supports add eighteen triangles. Original body topology preserved. Arms remain in the source T-pose.'};
+const provenance={...doc.asset.extras,sha256:createHash('sha256').update(bytes).digest('hex'),sourceVertices:vertices.length,sourceTriangles:faces.length,changes:'Scene transforms baked; uniformly scaled and centered; UV seams welded; no global subdivision; rear panel inset-extruded backward and upward to a smaller parallel fourteen-vertex cap, adding twenty-eight side triangles. Original body topology preserved. Arms remain in the source T-pose.'};
 const data=JSON.stringify({...refined,provenance});
 await writeFile(resolve('assets/models/avatar-mesh.js'),`'use strict';\n// Converted from the user-supplied GLB. Attribution and license: avatar-license.json.\nwindow.createImportedMesh = () => (${data});\n`);
 await writeFile(resolve('assets/models/avatar-license.json'),JSON.stringify(provenance,null,2)+'\n');

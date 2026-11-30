@@ -64,13 +64,13 @@ try{
     for(const [width,height] of [[1280,800],[390,844]]){
         await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await open();
         const mesh=await evaluate('({vertices:angelVisual.vertices.length,faces:angelVisual.faces.length,renderer:angelVisual.canvas.dataset.renderer,triangles:angelVisual.avatarRenderer?.triangles})');
-        assert.equal(mesh.vertices,523);assert.equal(mesh.faces,1040);assert.equal(mesh.renderer,'webgl');assert.equal(mesh.triangles,mesh.faces);
+        assert.equal(mesh.vertices,528);assert.equal(mesh.faces,1050);assert.equal(mesh.renderer,'webgl');assert.equal(mesh.triangles,mesh.faces);
         if(width===1280)await measure('low-poly-shader');
-        assert.equal(await evaluate('angelVisual.avatarRenderer.normals.length'),523);
+        assert.equal(await evaluate('angelVisual.avatarRenderer.normals.length'),528);
         assert.equal(await evaluate('angelVisual.avatarRenderer.gl.getAttribLocation(angelVisual.avatarRenderer.program,"normal")>=0'),true,'實際Shader必須讀取法線attribute');
 
         await evaluate('angelVisual.stop()');
-        for(const [name,phase] of [['front',0],['side',.25],['back',.5],['other-side',.75]]){
+        for(const [name,phase] of [['front',0],['side',.25],['back',.5],['other-side',.75],['rear-quarter',.625]]){
             await evaluate(`angelVisual.draw(${phase}*angelVisual.rotationPeriod)`);
             const visible=await evaluate(`(()=>{const a=angelVisual.avatarRenderer,c=a.canvas.getContext('webgl'),p=new Uint8Array(a.canvas.width*a.canvas.height*4);c.readPixels(0,0,a.canvas.width,a.canvas.height,c.RGBA,c.UNSIGNED_BYTE,p);let count=0;for(let i=3;i<p.length;i+=4)if(p[i])count++;return count;})()`);
             assert(visible>300,'各方向必須實際畫出人形');await screenshot(`${width}-${name}`);
@@ -143,11 +143,11 @@ try{
     const injection=await send('Page.addScriptToEvaluateOnNewDocument',{source:`const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl'?null:original.call(this,type,...args);};`});
     await open();assert.equal(await evaluate('angelVisual.canvas.dataset.renderer'),'canvas2d');
     await evaluate('angelVisual.stop();angelVisual.draw(0)');await screenshot('390-fallback');
-    assert.equal(await evaluate('angelVisual.faces.length'),1040);
+    assert.equal(await evaluate('angelVisual.faces.length'),1050);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:injection.identifier});
     assert.deepEqual(errors,[]);
     await writeFile(join(output,'audit.json'),JSON.stringify({audit,performance},null,2));
-    console.log(JSON.stringify({status:'PASS',checks:'triangle budget, WebGL pixels in four views, four regions, low-poly fallback, save/read and two layouts',performance},null,2));
+    console.log(JSON.stringify({status:'PASS',checks:'triangle budget, WebGL pixels in five views including rear quarter, four regions, low-poly fallback, save/read and two layouts',performance},null,2));
 }finally{
     if(socket?.readyState===WebSocket.OPEN){try{await send('Browser.close');}catch(_){}socket.close();}
     await until(()=>child.exitCode!==null,'Edge exit',5000).catch(()=>child.kill());
