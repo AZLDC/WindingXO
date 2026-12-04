@@ -2,8 +2,36 @@
 *{-webkit-user-select:none;user-select:none}
 textarea,input{-webkit-user-select:text;user-select:text}
 html,body{cursor:url('../cursors/black-dot.png') 0 0,none}
-html.crystal-cursor{--crystal-cursor:url('../cursors/crystal-arrow.png') 3 2,default}
-html.crystal-cursor,html.crystal-cursor body,html.crystal-cursor :is(button,a,select,summary,label,[role=button]){cursor:var(--crystal-cursor)}
-html.crystal-cursor :is(input,textarea,[contenteditable=true]){cursor:var(--crystal-cursor)}
-html.crystal-cursor :is(button,input,select,textarea):disabled{cursor:not-allowed}
+html.crystal-cursor{--cursor-arrow:url('../cursors/crystal-arrow.png') 3 2,default;--cursor-helpsel:url('../cursors/crystal-helpsel.png') 3 2,help;--cursor-working:url('../cursors/crystal-working.png') 3 2,progress;--cursor-busy:url('../cursors/crystal-busy.png') 3 2,wait;--cursor-cross:url('../cursors/crystal-cross.png') 16 16,crosshair;--cursor-i:url('../cursors/crystal-i.png') 16 16,text;--cursor-unavail:url('../cursors/crystal-unavail.png') 16 16,not-allowed;--cursor-ns:url('../cursors/crystal-ns.png') 16 16,ns-resize;--cursor-ew:url('../cursors/crystal-ew.png') 16 16,ew-resize;--cursor-nesw:url('../cursors/crystal-nesw.png') 16 16,nesw-resize;--cursor-nwse:url('../cursors/crystal-nwse.png') 16 16,nwse-resize;--cursor-move:url('../cursors/crystal-move.png') 16 16,move;--cursor-up:url('../cursors/crystal-up.png') 16 3,default;--cursor-link:url('../cursors/crystal-link.png') 15 3,pointer;--cursor-kind:arrow;cursor:var(--cursor-arrow)}
+html.crystal-cursor body{cursor:inherit}
+html.crystal-cursor :is(button,a,select,summary,label,[role=button]){--cursor-kind:arrow;cursor:var(--cursor-arrow)}
+html.crystal-cursor :is(input,textarea,[contenteditable=true]){--cursor-kind:i;cursor:var(--cursor-i)}
+html.crystal-cursor :is(a[href],[role=link]){--cursor-kind:link;cursor:var(--cursor-link)}
+html.crystal-cursor [title]:not(iframe){--cursor-kind:helpsel;cursor:var(--cursor-helpsel)}
+html.crystal-cursor :is(.titlebar,#dialogTitle){--cursor-kind:move;cursor:var(--cursor-move)}
+html.crystal-cursor .resize-handle:is([data-edge=n],[data-edge=s]){--cursor-kind:ns;cursor:var(--cursor-ns)}
+html.crystal-cursor .resize-handle:is([data-edge=e],[data-edge=w]){--cursor-kind:ew;cursor:var(--cursor-ew)}
+html.crystal-cursor .resize-handle:is([data-edge=ne],[data-edge=sw]){--cursor-kind:nesw;cursor:var(--cursor-nesw)}
+html.crystal-cursor .resize-handle:is([data-edge=nw],[data-edge=se]){--cursor-kind:nwse;cursor:var(--cursor-nwse)}
+html.crystal-cursor #dialogTitle{--cursor-kind:move;cursor:var(--cursor-move)}
+html.crystal-cursor [data-cursor=arrow]{--cursor-kind:arrow;cursor:var(--cursor-arrow)}
+html.crystal-cursor [data-cursor=helpsel]{--cursor-kind:helpsel;cursor:var(--cursor-helpsel)}
+html.crystal-cursor [data-cursor=working]{--cursor-kind:working;cursor:var(--cursor-working)}
+html.crystal-cursor [data-cursor=busy]{--cursor-kind:busy;cursor:var(--cursor-busy)}
+html.crystal-cursor [data-cursor=cross]{--cursor-kind:cross;cursor:var(--cursor-cross)}
+html.crystal-cursor [data-cursor=i]{--cursor-kind:i;cursor:var(--cursor-i)}
+html.crystal-cursor [data-cursor=unavail]{--cursor-kind:unavail;cursor:var(--cursor-unavail)}
+html.crystal-cursor [data-cursor=ns]{--cursor-kind:ns;cursor:var(--cursor-ns)}
+html.crystal-cursor [data-cursor=ew]{--cursor-kind:ew;cursor:var(--cursor-ew)}
+html.crystal-cursor [data-cursor=nesw]{--cursor-kind:nesw;cursor:var(--cursor-nesw)}
+html.crystal-cursor [data-cursor=nwse]{--cursor-kind:nwse;cursor:var(--cursor-nwse)}
+html.crystal-cursor [data-cursor=move]{--cursor-kind:move;cursor:var(--cursor-move)}
+html.crystal-cursor [data-cursor=up]{--cursor-kind:up;cursor:var(--cursor-up)}
+html.crystal-cursor [data-cursor=link]{--cursor-kind:link;cursor:var(--cursor-link)}
+html.crystal-cursor[data-cursor-state=working] body{--cursor-kind:working;cursor:var(--cursor-working)}
+html.crystal-cursor #compileScreen{--cursor-kind:busy;cursor:var(--cursor-busy)}
+html.crystal-cursor #compileScreen button{--cursor-kind:arrow;cursor:var(--cursor-arrow)}
+html.crystal-cursor :is(button,input,select,textarea):disabled,html.crystal-cursor [aria-disabled=true]{--cursor-kind:unavail;cursor:var(--cursor-unavail)}
 #idleScreen{position:fixed;inset:0;z-index:2147483647;background:#000;cursor:url('../cursors/black-dot.png') 0 0,none;outline:none}
+
+html.crystal-cursor #idleScreen{--cursor-kind:arrow;cursor:url('../cursors/black-dot.png') 0 0,none}

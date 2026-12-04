@@ -30,5 +30,53 @@ function crystal(angle){
     }
     return canvas;
 }
-window.createCrystalCursorFrames=()=>Array.from({length:96},(_,i)=>crystal(i/96*Math.PI*2));
+const count=90;
+function symbol(role){
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
+    const ctx=canvas.getContext('2d');
+    const gradient=ctx.createLinearGradient(3,2,28,30);
+    gradient.addColorStop(0,'#f1fcff');gradient.addColorStop(.4,'#a9dfff');gradient.addColorStop(.65,'#76b2d9');gradient.addColorStop(1,'#e6f7ff');
+    ctx.strokeStyle=gradient;ctx.fillStyle='#b9e8ff88';ctx.lineWidth=1.7;ctx.lineJoin='round';ctx.lineCap='round';
+    const path=(points,fill=false)=>{ctx.beginPath();ctx.moveTo(...points[0]);for(const p of points.slice(1))ctx.lineTo(...p);if(fill)ctx.closePath();if(fill)ctx.fill();ctx.stroke();};
+    const doubleArrow=angle=>{ctx.save();ctx.translate(16,16);ctx.rotate(angle);path([[0,-13],[-4,-8],[-1.2,-8],[-1.2,8],[-4,8],[0,13],[4,8],[1.2,8],[1.2,-8],[4,-8]],true);ctx.restore();};
+    if(role==='helpsel'){
+        ctx.drawImage(crystal(0),0,0);ctx.font='bold 17px Arial';ctx.lineWidth=2.5;ctx.strokeStyle='#0a2548';ctx.strokeText('?',21,30);ctx.fillStyle='#d9f3ff';ctx.fillText('?',21,30);
+    }else if(role==='cross'){
+        path([[16,2],[16,11]]);path([[16,21],[16,30]]);path([[2,16],[11,16]]);path([[21,16],[30,16]]);
+        ctx.strokeRect(13,13,6,6);
+    }else if(role==='i'){
+        path([[10,4],[14,4],[16,6],[18,4],[22,4]]);path([[16,6],[16,26]]);path([[10,28],[14,28],[16,26],[18,28],[22,28]]);
+    }else if(role==='unavail'){
+        ctx.beginPath();ctx.arc(16,16,11,0,Math.PI*2);ctx.stroke();path([[8,8],[24,24]]);
+    }else if(['ns','ew','nesw','nwse'].includes(role)){
+        doubleArrow({ns:0,ew:Math.PI/2,nesw:Math.PI/4,nwse:-Math.PI/4}[role]);
+    }else if(role==='move'){
+        ctx.lineWidth=1.3;for(const angle of [0,Math.PI/2]){ctx.save();ctx.translate(16,16);ctx.rotate(angle);path([[0,-13],[-4,-8],[0,-10],[4,-8],[0,-13]]);path([[0,-10],[0,10]]);path([[0,13],[-4,8],[0,10],[4,8],[0,13]]);ctx.restore();}
+    }else if(role==='up'){
+        path([[16,3],[6,15],[13,13],[13,28],[19,28],[19,13],[26,15]],true);
+    }else if(role==='link'){
+        path([[13,28],[7,19],[7,16],[9,15],[13,19],[13,5],[14,3],[16,3],[17,5],[17,13],[19,11],[21,12],[22,14],[24,13],[26,15],[27,15],[28,17],[27,25],[24,29]],true);
+        path([[17,14],[17,20]]);path([[21,15],[21,21]]);path([[25,17],[24,22]]);
+    }
+    return canvas;
+}
+window.createCrystalCursorSet=()=>{
+    const result={},flat=crystal(0);
+    for(const role of ['arrow','helpsel','working','busy','cross','i','unavail','ns','ew','nesw','nwse','move','up','link']){
+        const hotspot=['arrow','helpsel','working','busy'].includes(role)?[3,2]:role==='link'?[15,3]:role==='up'?[16,3]:[16,16];
+        let frames;
+        if(role==='arrow'||role==='working'){
+            const total=role==='arrow'?120:count;
+            frames=Array.from({length:total},(_,i)=>crystal(i/total*Math.PI*2));
+        }
+        else if(role==='busy')frames=Array.from({length:count},(_,i)=>{
+            // 躺平後只繞固定尖端做平面剛體旋轉；不改形狀、不翻轉方向。
+            const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
+            const ctx=canvas.getContext('2d');ctx.translate(3,2);ctx.rotate(Math.sin(i/count*Math.PI*2)*7*Math.PI/180);ctx.translate(-3,-2);ctx.drawImage(flat,0,0);return canvas;
+        });
+        else frames=[role==='arrow'?flat:symbol(role)];
+        result[role]={hotspot,duration:role==='arrow'?2000:frames.length>1?1500:0,frames:frames.map(c=>c.toDataURL('image/png'))};
+    }
+    return result;
+};
 })();
