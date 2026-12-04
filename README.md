@@ -8,7 +8,7 @@
 
 ## 獨立HTML版
 
-直接用Edge／Chrome開啟根目錄 [index.html](index.html)，保留五個HTML入口與整個`assets/`資料夾即可，不需要Python、`.venv`或伺服器。GitHub Pages沿用`master / (root)`，完整專案透過Git同步至`AZLDC/WindingXO`的`master`分支；SSH沿用本機帳號設定，專案不保存驗證資料。[Git同步與部署說明](docs/deployment.md)。
+直接用Edge／Chrome開啟根目錄 [index.html](index.html)，保留五個HTML入口、`manifest.webmanifest`與整個`assets/`資料夾即可，不需要Python、`.venv`或伺服器。GitHub Pages沿用`master / (root)`，完整專案透過Git同步至`AZLDC/WindingXO`的`master`分支；SSH沿用本機帳號設定，專案不保存驗證資料。[Git同步與部署說明](docs/deployment.md)。
 
 `index.html`是固定的滿版框架入口，預設載入`Loading.html`。開機、登入、桌面、模擬重開機與關機只切換框架內容，網址列保持入口網址；重新整理整頁會重新進入Loading，不回到上一個App畫面。
 
@@ -19,10 +19,17 @@
 - 點擊頁面後可用Alt+Enter切換外層瀏覽器全螢幕；內容在框架內切頁，Esc或重新整理外層仍可能離開全螢幕。瀏覽器需要使用者互動及許可，無法保證載入即全螢幕。[Fullscreen API說明](https://developer.mozilla.org/en-US/docs/Web/API/Element/requestFullscreen)
 - 網頁版關機與登入電源顯示黑底灰白日文「コンピューターの電源を切ることができます。（うそです！）」，句尾以較小的「（うそです！）」表示「騙你的！」的玩笑語氣；括號及平假名均為主句字級的三分之二，靠下對齊。優先使用系統MS Gothic／MS UI Gothic舊字型，以12px粗體格點繪製、去除抗鋸齒並最多3倍整數放大（空間不足降為2倍或1倍），呈現早期點陣感；載入時先保持全黑，等系統字型、點陣繪製及放大尺寸就緒才顯示，避免小字閃現。不下載字型，無Canvas時以同色系文字顯示。未操作滿5分鐘進入既有全黑假關機狀態；鍵鼠喚醒後回Loading，再跑滑鼠連續2秒與2秒收尾的登入流程，框架入口網址不變，文件保留。分頁也可由使用者直接關閉。普通網頁不能保證自行關閉使用者開啟的分頁。[瀏覽器關閉限制](https://developer.mozilla.org/en-US/docs/Web/API/Window/close)
 
+## 安裝與手機操作
+
+- Android／iPhone可將網站安裝到主畫面，天使系統調整工具提供「安裝到主畫面」入口。安裝版優先使用無網址列的獨立／全螢幕顯示；Windows不增加滑鼠長按或自動切換全螢幕行為。系統狀態列、全螢幕與關閉權限依平台決定；目前仍需網路，不提供離線快取。[安裝、操作與限制](docs/mobile-app.md)。
+- Android／iPhone觸控在同一位置按住滿3秒，檢查並嘗試隱藏網址列；超過6px移動重計，放開、多指、取消或失焦停止。已在App／全螢幕模式則不重複切換；普通瀏覽器嘗試Fullscreen或外層捲動，不能保證網址列會收起。畫面依目前可見高度調整，系統返回鍵、主畫面手勢及Esc保留。
+- 安裝版關機先嘗試關閉App視窗，瀏覽器拒絕時保留既有關機畫面。iOS安裝版的文件與設定和Safari分開保存，安裝前需保留需要的資料；原資料不會被安裝功能刪除。
+
 ## 網站游標
 
 - Loading、模擬關機及閒置黑屏使用透明底、單一黑色像素的32×32游標；不修改作業系統的游標設定。
 - 登入及桌面提供14種水晶游標。一般Arrow每2秒轉一圈、共120幀；說明、精確、文字、禁用、四方向縮放、移動、其他選擇、連結保持靜態；背景作業用Arrow每1.5秒轉一圈，忙碌用躺平Arrow繞固定尖端±7度扭動，保持剛體且始終朝左上。背景作業與忙碌動畫各90幀，三種動畫均對應60Hz每次更新一幀；文字輸入插入線保留。[用途與切換規則](docs/cursors.md)。
+- 觸控時顯示平滑移動的水晶游標；首次出現在觸點，之後從保留位置移到新觸點，最後觸控滿3秒後隱藏，下次由原位置再出現。圖像不攔截或延遲點擊，滑鼠仍用原生CSS游標；Loading／關機／閒置黑屏不顯示。
 - 原始幾何在`tools/crystal-cursor-source.js`，正式資產在`assets/cursors/`，包含各用途靜態PNG與三種動畫幀。只有目前用途需要動畫時才排程更新；背景頁面及閒置黑屏停止，恢復後接續。
 - 重建PNG與動畫幀資料：`node tools/build-cursors.mjs`，需要Node.js 22以上與Microsoft Edge；可用`WINDING_EDGE`指定Edge路徑。一般開啟網站不需要執行重建工具。
 

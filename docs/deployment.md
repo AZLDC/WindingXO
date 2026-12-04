@@ -45,3 +45,5 @@ GitHub網頁手動上傳不會依`.gitignore`替你排除檔案，請用已封�
 ## 圓尺預設與裝置設定
 
 Git內的assets/js/ruler-layout.js是訪客初次使用及恢復預設的來源。本機App調整值另存裝置設定，不直接寫入Git；上傳前將定案的匯出JSON（或Python版data/ruler-settings.json）回填至共用defaults，再驗證及提交。網頁訪客已有的localStorage調整不會被網站更新覆蓋，可用恢復全部預設重新載入網站值。data/與瀏覽器個人設定不放入上傳包。
+
+安裝資訊由根目錄manifest.webmanifest、index.html內的Apple metadata及assets/icons/winding-app-*圖示提供。封裝包含manifest；不建立Service Worker快取，避免網站更新被舊離線資產遮蔽。[安裝與手機限制](mobile-app.md)。

@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Angel Player 天使系統調整工具</title><link rel="stylesheet" href="tool.css"><script defer src="../../assets/js/ruler-layout.js"></script><script defer src="tool.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Angel Player 天使系統調整工具</title><link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="../../assets/icons/winding-app-180.png"><link rel="stylesheet" href="tool.css"><script defer src="../../assets/js/ruler-layout.js"></script><script defer src="tool.js"></script><link rel="stylesheet" href="../../assets/css/app-mode.css"><script defer src="../../assets/js/app-mode.js"></script><script defer src="../../assets/js/mobile-input.js"></script></head>
 <body>
 <header><h1>天使系統調整工具</h1><p>調整字母瀑布及 A／B／C 圓尺。預覽使用正式畫面的圓尺繪製程式。</p></header>
 <main>
-<aside>
+<aside><button id="installApp">安裝到主畫面</button><hr>
 <details open id="rainControls"><summary>字母瀑布</summary><div id="rainFields"></div><label class="check"><input id="rainGlyphRandomness" type="checkbox" checked> 隨機替換字母</label><div class="buttons"><button id="randomRain">重新隨機</button><button id="resetRain">重設瀑布</button></div><p class="hint">範圍依右側繪圖區計算；字串數量以目前密度為100%，增加數量不會放大字母。每串字母數在啟用隨機時會有變化。</p></details><hr><label>選擇圓尺<select id="group"><option value="left">A · 左側中段（四圈）</option><option value="top">B · 左上（三圈）</option><option value="bottom">C · 右下（三圈）</option></select></label>
 <fieldset id="groupControls"><legend id="groupTitle">A · 左側中段（四圈）</legend><div class="field"><label for="x">圓心 X（預覽區寬度 %）</label><input id="x" type="range" min="-30" max="130" step=".5"><input id="xNumber" aria-label="圓心 X 數值" type="number" min="-30" max="130" step=".5"></div>
 <div class="field"><label for="y">圓心 Y（預覽區高度 %）</label><input id="y" type="range" min="-30" max="130" step=".5"><input id="yNumber" aria-label="圓心 Y 數值" type="number" min="-30" max="130" step=".5"></div>

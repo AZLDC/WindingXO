@@ -173,9 +173,13 @@
             else await document.documentElement.requestFullscreen({navigationUI:'hide'});
         }),
         close_app:call(async () => {
+            const powerOff=()=>{
+                if(document.getElementById('appFrame'))window.dispatchEvent(new Event('winding:power-off'));
+                else location.replace(new URL('./shutdown.html',location.href).href);
+            };
+            if(window.WindingApp?.closeInstalled(powerOff))return;
             if (document.fullscreenElement) await document.exitFullscreen();
-            if(document.getElementById('appFrame'))window.dispatchEvent(new Event('winding:power-off'));
-            else location.replace(new URL('./shutdown.html',location.href).href);
+            powerOff();
         })
     };
 })();

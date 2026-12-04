@@ -1,0 +1,5 @@
+#appFrame{position:fixed;inset:0;box-sizing:border-box;width:100%;height:var(--app-visible-height,100dvh);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+html.mobile-browser-shell{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
+html.mobile-browser-shell body{height:calc(100lvh + 2px);min-height:calc(100lvh + 2px);overflow:visible}
+.winding-touch-cursor{position:fixed;left:0;top:0;width:32px;height:32px;max-width:none;max-height:none;pointer-events:none!important;z-index:2147483646;visibility:hidden;transition:transform 180ms ease-out;will-change:transform;user-select:none;-webkit-user-select:none}
+@media(prefers-reduced-motion:reduce){.winding-touch-cursor{transition:none}}
