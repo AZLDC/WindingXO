@@ -171,17 +171,17 @@ class AngelVisual {
         for (let x=0;x<w;x+=35) { ctx.moveTo(x,0);ctx.lineTo(x,h); }
         for (let y=0;y<h;y+=35) { ctx.moveTo(0,y);ctx.lineTo(w,y); }
         ctx.stroke();
-        const large = Math.min(h*.78,w*.72), small = Math.min(h*.5,w*.46);
         this.rulerMaxFont = 0;
-        // 同組維持同方向，各圈依獨立設定的速度旋轉。
-        const drawGroup=(key,radius,count,speed,opacity,front,labels)=>{
+        // A/B共用左上錨點與尺度；C以同尺度固定在右下。
+        const drawGroup=(key,speed,opacity,front,labels)=>{
             const group=this.rulerLayout.groups[key];
-            window.AngelRulerLayout.bands(radius*group.scale,count,group.hole).forEach((band,i)=>
-                this.ring(w*group.x,h*group.y,band.radius,time*Math.sign(speed)*group.speeds[i]*Math.PI/180,360,opacity,front,labels[i],band.bandWidth,group.brightness,window.AngelRulerLayout.defaults.groups[key].brightness));
+            const {x,y,radius}=window.AngelRulerLayout.geometry(key,group,w,h);
+            window.AngelRulerLayout.bands(radius,labels.length,group.hole).forEach((band,i)=>
+                this.ring(x,y,band.radius,time*Math.sign(speed)*group.speeds[i]*Math.PI/180,360,opacity,front,labels[i],band.bandWidth,group.brightness,window.AngelRulerLayout.defaults.groups[key].brightness));
         };
-        drawGroup('left',large*.99,4,-.045,.28,false,[15,30,45,90]);
-        drawGroup('bottom',small*.98,3,-.05,.3,false,[30,45,90]);
-        drawGroup('top',small*.94,3,.065,.64,true,[30,45,90]);
+        drawGroup('left',-.045,.28,false,[15,30,45,90]);
+        drawGroup('bottom',-.05,.3,false,[30,45,90]);
+        drawGroup('top',.065,.64,true,[30,45,90]);
         const {cx,cy,scale,halfWidth}=this.humanLayout(),angle=humanTime*Math.PI*2/this.rotationPeriod;
         // 壓低人形背後儀表亮度，避免刻度數字穿過臉部與制服輪廓。
         const veil=ctx.createLinearGradient(cx-scale*1.3,0,cx+scale*1.3,0);

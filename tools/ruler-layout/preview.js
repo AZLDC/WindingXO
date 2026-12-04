@@ -11,15 +11,15 @@ visual.draw=time=>{
 function position(){
     const stage=document.getElementById('visualStage').getBoundingClientRect();
     document.querySelectorAll('.center-handle').forEach(handle=>{
-        const group=visual.rulerLayout.groups[handle.dataset.group];
+        const group=visual.rulerLayout.groups[handle.dataset.group],point=window.AngelRulerLayout.geometry(handle.dataset.group,group,stage.width,stage.height);
         handle.hidden=!showHandles;handle.classList.toggle('active',handle.dataset.group===selected);
-        handle.style.left=Math.max(17,Math.min(innerWidth-17,stage.left+stage.width*group.x))+'px';
-        handle.style.top=Math.max(17,Math.min(innerHeight-17,stage.top+stage.height*group.y))+'px';
+        handle.style.left=Math.max(17,Math.min(innerWidth-17,stage.left+point.x))+'px';
+        handle.style.top=Math.max(17,Math.min(innerHeight-17,stage.top+point.y))+'px';
     });
-    const group=visual.rulerLayout.groups[selected],large=Math.min(visual.height*.78,visual.width*.72),small=Math.min(visual.height*.5,visual.width*.46);
-    const radius=(selected==='left'?large*.99:selected==='top'?small*.94:small*.98)*group.scale;
+    const group=visual.rulerLayout.groups[selected],point=window.AngelRulerLayout.geometry(selected,group,stage.width,stage.height);
+    const radius=point.radius;
     const band=window.AngelRulerLayout.bands(radius,selected==='left'?4:3,group.hole)[0];
-    parent.postMessage({type:'ruler-tool:metrics',x:stage.width*group.x,y:stage.height*group.y,radius,bandWidth:band.bandWidth},'*');
+    parent.postMessage({type:'ruler-tool:metrics',x:point.x,y:point.y,radius,bandWidth:band.bandWidth},'*');
 }
 function redraw(){visual.resize();visual.draw(paused?frozen:performance.now()/1000);position();}
 window.addEventListener('message',event=>{
@@ -44,8 +44,9 @@ for(const handle of document.querySelectorAll('.center-handle')){
     handle.onpointermove=event=>{
         if(!drag||event.pointerId!==drag.id)return;
         const stage=document.getElementById('visualStage').getBoundingClientRect();
-        visual.rulerLayout.groups[selected].x=drag.group.x+(event.clientX-drag.x)/stage.width;
-        visual.rulerLayout.groups[selected].y=drag.group.y+(event.clientY-drag.y)/stage.height;
+        const point=window.AngelRulerLayout.geometry(selected,drag.group,stage.width,stage.height);
+        visual.rulerLayout.groups[selected].x=drag.group.x+(event.clientX-drag.x)/point.basisWidth;
+        visual.rulerLayout.groups[selected].y=drag.group.y+(event.clientY-drag.y)/point.basisHeight;
         visual.rulerLayout=window.AngelRulerLayout.normalize(visual.rulerLayout);redraw();
         parent.postMessage({type:'ruler-tool:edit',layout:visual.rulerLayout,selected},'*');
     };

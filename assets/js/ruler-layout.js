@@ -28,6 +28,16 @@
         }
         return {version:1,groups,rain:normalizeRain(input?.rain)};
     }
+    const reference=Object.freeze({width:1066,height:744});
+    function geometry(key,group,width,height){
+        if(!Object.hasOwn(defaults.groups,key)||!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw Error('無效的圓尺定位尺寸');
+        const scale=Math.min(width/reference.width,height/reference.height),basisWidth=reference.width*scale,basisHeight=reference.height*scale;
+        const corner=key==='bottom';
+        const large=Math.min(reference.height*.78,reference.width*.72),small=Math.min(reference.height*.5,reference.width*.46);
+        const radius=(key==='left'?large*.99:key==='top'?small*.94:small*.98)*group.scale*scale;
+        return {x:corner?width+(group.x-1)*basisWidth:group.x*basisWidth,
+            y:corner?height+(group.y-1)*basisHeight:group.y*basisHeight,radius,basisWidth,basisHeight,scale};
+    }
     function bands(radius,count,hole=.12){
         if(!Number.isFinite(radius)||radius<=0||!Number.isInteger(count)||count<1||count>8)throw Error('無效的圓尺尺寸');
         hole=clamp(hole,.02,.75,.12);
@@ -35,5 +45,5 @@
         const bandWidth=(radius*(1-hole)-gap*(count-1))/count;
         return Array.from({length:count},(_,i)=>({radius:radius-i*(bandWidth+gap),bandWidth,gap}));
     }
-    window.AngelRulerLayout=Object.freeze({defaults,normalize,normalizeRain,bands});
+    window.AngelRulerLayout=Object.freeze({defaults,normalize,normalizeRain,reference,geometry,bands});
 })();

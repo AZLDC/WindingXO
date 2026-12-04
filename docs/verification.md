@@ -111,3 +111,5 @@ App設定聯動：`.venv\Scripts\python.exe tests/ruler_settings_check.py`驗證
 瀑布參數：`node tests/rain_settings_check.mjs`驗證正規化及舊JSON相容；App聯動檢查同時以GPU像素驗證範圍裁切、字串數量為零、零速停止及重開後保存。工具與App字級維持12～23px，依使用者設定的圓尺尺寸計算，不要求縮小的圓尺仍達20px。
 
 `.venv\Scripts\python.exe tests/mobile_app_check.py`使用隔離無視窗Edge及固定時鐘，驗證3000ms手勢邊界、移動重計、取消／多指／右鍵、同站巢狀iframe、游標保留位置與隱藏、安裝說明、安裝關機受阻回退與兩尺寸可見高度。Fullscreen與close使用替身驗證呼叫，不能證明實體手機網址列已收起或App已被系統關閉。
+
+錨點：`node tests/ruler_anchor_check.mjs`確認基準畫面不變，五種寬高比例下A／B左上、C右下及重疊比值不變；工具檢查另外以實際ring呼叫驗證1280×800、800×600及390×600的一致性。

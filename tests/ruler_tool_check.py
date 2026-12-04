@@ -128,6 +128,23 @@ def run():
         expect(frame.locator('.center-handle:visible')).to_have_count(0)
         page.locator('#handles').check()
         expect(frame.locator('.center-handle:visible')).to_have_count(3)
+        def anchor_sample():
+            return frame.evaluate('''() => {
+                const original=visual.ring,rings=[];
+                visual.ring=(...args)=>rings.push(args);
+                try{visual.draw(2);}finally{visual.ring=original;visual.draw(2);}
+                const a=rings[0],c=rings[4],b=rings[7];
+                return {distance:Math.hypot(a[0]-b[0],a[1]-b[1])/a[2],radius:b[2]/a[2],right:(c[0]-visual.width)/a[2],bottom:(c[1]-visual.height)/a[2]};
+            }''')
+
+        baseline=anchor_sample()
+        for viewport in ['800,600','390,600','1280,800']:
+            page.locator('#viewport').select_option(viewport)
+            width,height=map(int,viewport.split(','))
+            frame.wait_for_function('(size)=>innerWidth===size[0]&&innerHeight===size[1]&&visual.width===document.getElementById("visualStage").clientWidth&&visual.height===document.getElementById("visualStage").clientHeight',arg=[width,height])
+            current=anchor_sample()
+            assert all(abs(current[key]-baseline[key])<1e-7 for key in baseline), '正式繪圖的A/B重疊及C角落偏移必須維持同比例'
+
         def audit(name):
             result = page.evaluate('''() => {
                 const elements=[...document.querySelectorAll('aside input:not([type=file]), aside select, aside button, aside textarea, fieldset, iframe')];
@@ -156,6 +173,16 @@ def run():
         page.locator('#viewport').select_option('390,600')
         frame.wait_for_function('innerWidth===390 && innerHeight===600')
         assert frame.evaluate('visual.rulerLayout.groups.left.x===-.05')
+        before=frame.evaluate('AngelRulerLayout.geometry("left",visual.rulerLayout.groups.left,visual.width,visual.height)')
+        box=frame.locator('[data-group=left]').bounding_box()
+        page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
+        page.mouse.down()
+        page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2+24,steps=4)
+        page.mouse.up()
+        frame.wait_for_function('(y)=>visual.rulerLayout.groups.left.y>y',arg=.5)
+        after=frame.evaluate('AngelRulerLayout.geometry("left",visual.rulerLayout.groups.left,visual.width,visual.height)')
+        assert abs(after['y']-before['y']-24)<1, '手機拖曳須按基準高度換算，實際圓心跟隨24px'
+        page.locator('#resetAll').click()
         page.set_viewport_size({'width': 390, 'height': 844})
         page.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), '手機控制面板不可水平溢出'
