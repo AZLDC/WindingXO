@@ -79,7 +79,6 @@ def run():
         page.clock.run_for(700)
         expect(page.locator('.file-row')).to_have_count(1)
         click('.file-row')
-        click('[data-action="open"]')
         page.locator('#text').fill('unsaved experiment')
         page.clock.fast_forward(299999)
         assert page.locator('#idleScreen').count()==0

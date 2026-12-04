@@ -60,14 +60,14 @@ def run():
             page.clock.run_for(700)
             expect(page.locator('#detailSize')).to_have_text('0% / 100%')
             page.locator('.file-row').first.hover()
-            assert page.locator('#fileActions button:visible').all_text_contents() == ['Open', 'Delete', 'Compile', 'Active']
+            assert page.locator('#fileActions button:visible').all_text_contents() == ['Compile', 'Active']
             expect(page.locator('#detailFileLabel')).to_have_text('FILE')
             page.locator('#fileActions').hover()
             expect(page.locator('#fileActions')).to_be_visible()
             page.locator('.library-heading').hover()
             expect(page.locator('#detailFileLabel')).to_have_text('SKILLS')
             # 完整編譯演出完成後才寫入索引。
-            click('.file-row[data-name="skill0.txt"]')
+            page.locator('.file-row[data-name="skill0.txt"]').dispatch_event('pointermove')
             click('[data-action=compile]')
             expect(page.locator('#compileScreen')).to_be_visible()
             page.clock.run_for(8500)
@@ -78,26 +78,26 @@ def run():
             page.evaluate('loadFiles(true)')
             click('[data-region=head]')
             for index in (0, 1):
-                click(f'.file-row[data-name="skill{index}.txt"]')
+                page.locator(f'.file-row[data-name="skill{index}.txt"]').dispatch_event('pointermove')
                 click('[data-action=activate]')
                 ready()
             expect(page.locator('#detailSize')).to_have_text('70% / 100%')
             expect(page.locator('#detailFilename')).to_contain_text('skill0 · 35%')
-            click('.file-row[data-name="skill2.txt"]')
+            page.locator('.file-row[data-name="skill2.txt"]').dispatch_event('pointermove')
             click('[data-action=activate]')
             expect(page.locator('#dialogMessage')).to_contain_text('資源不足')
             click('#dialogButtons button')
             ready()
             assert next(item for item in call('list_catalog') if item['name'] == 'skill2.txt')['region'] is None
             click('[data-region=arms]')
-            click('.file-row[data-name="skill2.txt"]')
+            page.locator('.file-row[data-name="skill2.txt"]').dispatch_event('pointermove')
             click('[data-action=activate]')
             ready()
             expect(page.locator('#detailSize')).to_have_text('35% / 100%')
 
             # 改稿沿用原本的編譯失效規則，重新命名仍保留草稿及消耗。
+            page.locator('.file-row[data-name="skill2.txt"]').dispatch_event('pointermove')
             click('.file-row[data-name="skill2.txt"]')
-            click('[data-action=open]')
             ready()
             page.evaluate('''window.actualAPI=api;window.failInvalidation=true;
                 api=async(method,...args)=>{if(method==='invalidate_file'&&failInvalidation){failInvalidation=false;throw new Error('test disk full');}return actualAPI(method,...args);};void 0''')
@@ -107,7 +107,7 @@ def run():
             click('#editor [data-command=close]')
             row = page.locator('.file-row[data-name="skill2.txt"]')
             row.dispatch_event('contextmenu', {'clientX': 100, 'clientY': 200})
-            assert page.locator('#fileActions button:visible').all_text_contents() == ['Open', 'Delete', 'Compile', 'Active', 'Rename']
+            assert page.locator('#fileActions button:visible').all_text_contents() == ['Delete', 'Compile', 'Active', 'Rename']
             click('[data-action=rename]')
             expect(page.locator('#filename')).to_be_visible()
             click('#dialogButtons button:last-child')
@@ -146,12 +146,12 @@ def run():
             click('#angel')
             page.clock.run_for(700)
             assert page.evaluate('catalogCalls') == 0, (native, page.evaluate('({calls:catalogCalls,cache:fileCatalog,request:Boolean(catalogRequest)})'))
-            # hover仍只有原四項，移出立即恢復掛載清單。
+            # hover只有兩項，移出立即恢復掛載清單。
             page.locator('.file-row').first.hover()
             expect(page.locator('[data-action=rename]')).to_be_hidden()
             page.locator('.library-heading').hover()
             expect(page.locator('#detailFilename')).to_have_text('renamed · 35%')
-            click('.file-row[data-name="renamed.txt"]')
+            page.locator('.file-row[data-name="renamed.txt"]').dispatch_event('pointermove')
             click('[data-action=activate]')
             ready()
             expect(page.locator('#detailSize')).to_have_text('0% / 100%')
@@ -165,8 +165,8 @@ def run():
             assert rejected['ok'] is False
             assert call('read_file', 'renamed.txt') == 'changed'
             # 模擬另一分頁編譯及掛載，本頁快取仍是未編譯；改稿仍須清除持久狀態。
+            page.locator('.file-row[data-name="skill3.txt"]').dispatch_event('pointermove')
             click('.file-row[data-name="skill3.txt"]')
-            click('[data-action=open]')
             ready()
             call('compile_file', 'skill3.txt')
             call('activate_file', 'skill3.txt', 'torso')
@@ -183,7 +183,7 @@ def run():
             call('compile_file', 'skill3.txt')
             call('activate_file', 'skill3.txt', 'torso')
             click('#editor [data-command=close]')
-            click('.file-row[data-name="skill3.txt"]')
+            page.locator('.file-row[data-name="skill3.txt"]').dispatch_event('pointermove')
             click('[data-action=compile]')
             expect(page.locator('#compileScreen')).to_be_visible()
             click('#cancelCompile')

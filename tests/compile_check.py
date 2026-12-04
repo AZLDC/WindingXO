@@ -36,7 +36,7 @@ def run():
 
         def actions(name='demo.py'):
             expect(page.locator('.file-row')).to_have_count(2)
-            click(f'.file-row[data-name="{name}"]')
+            page.locator(f'.file-row[data-name="{name}"]').dispatch_event('pointermove')
 
         def start(name='demo.py'):
             actions(name)
@@ -104,7 +104,7 @@ def run():
         expect(page.locator('[data-action="activate"]')).to_have_text('Active')
         click('[data-action="activate"]')
         actions()
-        click('[data-action="open"]')
+        click('.file-row[data-name="demo.py"]')
         expect(page.locator('#text')).to_have_value("print('toy')")
         page.locator('#text').evaluate("el => {el.value='unsaved draft';el.dispatchEvent(new Event('input'));}")
         expect(page.locator('.file-row[data-name="demo.py"] > span:first-child')).to_have_text('▤')

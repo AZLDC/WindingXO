@@ -14,7 +14,7 @@ const geometry = new WeakMap();
 // 由持久索引重建演出狀態，不編譯或執行任何文件內容。
 const scriptStates = new Map();
 
-function ask(title, message, labels = ['確定'], input = null) {
+function ask(title, message, labels = ['確定'], input = null, blockEnter = false) {
     window.hideContextMenu?.();
     const dialog=$('modal').querySelector('.dialog');
     dialog.style.position='';dialog.style.left='';dialog.style.top='';
@@ -43,6 +43,7 @@ function ask(title, message, labels = ['確定'], input = null) {
         (input === null ? $('dialogButtons').firstChild : $('filename')).focus();
         if (input !== null) $('filename').select();
         $('modal').onkeydown = event => {
+            if (blockEnter && event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); return; }
             if (event.key === 'Escape') { event.preventDefault(); finish(null); }
             if (event.key === 'Enter' && event.target === $('filename')) {
                 event.preventDefault(); $('dialogButtons').firstChild.click();
@@ -71,10 +72,11 @@ async function api(method, ...args) {
 async function action(operation) {
     if (busy || !$('modal').hidden) return;
     busy = true;
+    document.documentElement.dataset.cursorState = "working";
     text.readOnly = true;
     try { await flushInvalidations(); await operation(); }
     catch (error) { await ask('Angel Player', error.message); }
-    finally { busy = false; text.readOnly = false; }
+    finally { busy = false; delete document.documentElement.dataset.cursorState; text.readOnly = false; }
 }
 
 function flushInvalidations() {
@@ -351,10 +353,11 @@ function showActions(row, focus = false, context = false) {
     activate.textContent = state?.active ? 'Deactive' : 'Active';
     activate.disabled = busy || !state;
     menu.querySelector('[data-action=rename]').hidden = !context;
+    menu.querySelector('[data-action=delete]').hidden = !context;
     menu.hidden = false;
     menu.style.left = `${Math.max(0, Math.min($('fileSidebar').getBoundingClientRect().right - 1, innerWidth-menu.offsetWidth))}px`;
     menu.style.top = `${Math.max(2, Math.min(r.top, innerHeight - menu.offsetHeight - 2))}px`;
-    if (focus) menu.querySelector('button').focus();
+    if (focus) menu.querySelector('button:not([hidden]):not(:disabled)').focus();
     updateDetails();
 }
 async function loadFiles(refresh = false) {
@@ -384,7 +387,7 @@ async function loadFiles(refresh = false) {
         for (const name of files) {
             const row = document.createElement('button'); row.className = 'file-row'; row.dataset.name = name;
             const displayName = name.replace(/\.txt$/i, '');
-            row.setAttribute('role', 'menuitem'); row.setAttribute('aria-haspopup', 'menu'); row.title = displayName;
+            row.setAttribute('role', 'menuitem'); row.setAttribute('aria-haspopup', 'menu');
             const icon = document.createElement('span'); icon.textContent = scriptStates.get(name)?.active ? '●' : '▤';
             const label = document.createElement('span'); label.className = 'file-name'; label.textContent = displayName;
             const arrow = document.createElement('span'); arrow.className = 'arrow'; arrow.textContent = '▶';
@@ -392,7 +395,11 @@ async function loadFiles(refresh = false) {
             // 重建列表或展開App時的pointerenter不算滑鼠操作，避免首項自行展開。
             row.onpointermove = () => { if ($('fileActions').hidden || selectedFile !== name) showActions(row); };
             row.onpointerleave = event => { if (!event.relatedTarget?.closest('#fileActions, .file-row')) hideActions(); };
-            row.onclick = () => showActions(row);
+            row.onclick = () => action(async () => {
+                hideActions();
+                if (currentName === name) { setEditorVisible(true); return; }
+                await openFile(name);
+            });
             row.onkeydown = event => { if (event.key === 'ArrowRight') { event.preventDefault(); showActions(row, true); } };
             fragment.append(row);
         }
@@ -438,10 +445,9 @@ $('fileActions').onclick = event => {
             await loadFiles(true);
             updateTitle();
         }
-        if (operation === 'open') await openFile(name);
         if (operation === 'compile') await compile(name);
         if (operation === 'delete') {
-            if (await ask('確認刪除', `要刪除「${name}」嗎？`, ['刪除', '取消']) !== '刪除') return;
+            if (await ask('確認刪除', `要刪除「${name}」嗎？`, ['刪除', '取消'], null, true) !== '刪除') return;
             await api('delete_file', name);
             scriptStates.delete(name);
             if (currentName === name) { currentName = ''; savedText = ''; updateTitle(); }

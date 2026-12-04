@@ -140,7 +140,6 @@ def run():
                     assert (Path(folder) / "native.py").read_text(encoding="utf-8").startswith("真實 Python")
                     frame.locator(".file-row").click()
                     page.screenshot(path=str(output / "native.png"))
-                    frame.locator('#fileActions [data-action="open"]').click()
                     expect(frame.locator("#text")).to_have_value("真實 Python 視窗儲存\nprint('hello')")
                     browser.close()
                 (output / "result.json").write_text(json.dumps({
