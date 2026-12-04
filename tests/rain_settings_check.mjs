@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const context=vm.createContext({window:{}});
+vm.runInContext(readFileSync('assets/js/ruler-layout.js','utf8'),context);
+const api=context.window.AngelRulerLayout;
+assert.equal(typeof api.normalizeRain,'function');
+const rain=api.normalize().rain;
+assert.equal(rain.width,1);assert.equal(rain.density,1);assert.equal(rain.length,10);
+const value=api.normalize({version:1,groups:{},rain:{x:.2,y:.1,width:.5,height:.7,start:-.2,density:1.5,length:20,speed:2,randomness:0,speedRandomness:0,glyphRandomness:false,seed:123}});
+assert.equal(value.rain.x,.2);assert.equal(value.rain.density,1.5);assert.equal(value.rain.glyphRandomness,false);
+assert.equal(value.rain.seed,123);assert.equal(value.rain.start,-.2);
+assert.equal(api.normalizeRain({speed:999}).speed,4);
+assert.equal(api.normalizeRain({length:0}).length,1);
+assert.equal(api.normalize({version:1,groups:{}}).rain.speed,1,'舊設定補上瀑布預設');
+assert.throws(()=>api.normalizeRain([]));
+console.log('PASS: rain defaults, area/start/count/length/speed/randomness/seed, limits and legacy import');

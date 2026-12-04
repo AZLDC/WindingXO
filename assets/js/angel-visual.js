@@ -5,11 +5,13 @@ class AngelVisual {
     constructor(canvas) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
+        this.rain = new window.AngelRain(canvas.parentElement);
         this.vertices = [];
         this.region = 'torso';
         this.frames = 0;
+        this.rulerLayout = window.AngelRulerLayout.normalize();
         this.running = false;
-        this.rotationPeriod = 10;
+        this.rotationPeriod = 5;
         this.buildHuman();
         this.canvas.dataset.vertices = this.vertices.length;
         this.canvas.dataset.faces = this.faces.length;
@@ -37,8 +39,9 @@ class AngelVisual {
         const w=this.width,h=this.height,mobile=matchMedia('(max-width:650px)').matches;
         const panel=document.querySelector('.angel-details');
         const bottom=mobile ? panel.getBoundingClientRect().top-this.canvas.getBoundingClientRect().top-18 : h;
-        return {cx:w*(mobile ? .51 : .49),cy:mobile ? (85+bottom)/2 : h*.5,
-            scale:Math.min(mobile ? Math.max(1,bottom-85)/7.8 : h*.105,w*.46/this.bodyRadius),halfWidth:this.bodyRadius};
+        const top=mobile ? Math.max(85,document.querySelector('.visual-heading').getBoundingClientRect().bottom-this.canvas.getBoundingClientRect().top+14) : 0;
+        return {cx:w*(mobile ? .51 : .49),cy:mobile ? (top+bottom)/2 : h*.5,
+            scale:Math.min(mobile ? Math.max(1,bottom-top)/7.8 : h*.105,w*.46/this.bodyRadius),halfWidth:this.bodyRadius};
     }
 
     resize() {
@@ -51,19 +54,19 @@ class AngelVisual {
     }
 
     start() {
-        if (this.running || !this.ctx) return;
+        if (this.running || !this.ctx || document.hidden || document.getElementById("idleScreen") || document.getElementById("compileScreen")?.hidden===false) return;
         this.running = true;
-        this.last = 0;
         this.resize();
+        this.rain.start();
         const tick = time => {
             if (!this.running) return;
-            if (!this.last || time-this.last >= 32) { this.draw(time/1000); this.last = time; }
+            this.draw(time/1000);
             this.request = requestAnimationFrame(tick);
         };
         this.request = requestAnimationFrame(tick);
     }
 
-    stop() { this.running = false; cancelAnimationFrame(this.request); }
+    stop() { this.running = false; cancelAnimationFrame(this.request); this.rain.stop(); }
 
     drawHuman(projected,time=0) {
         const ctx=this.ctx;
@@ -98,42 +101,42 @@ class AngelVisual {
         }
     }
 
-    rulerMetrics(radius,labelEvery=30) {
+    rulerMetrics(radius,labelEvery=30,bandWidth) {
         const fontSize = Math.max(12,Math.min(23,radius*.042));
         const numbers = radius>=60 || labelEvery===90;
-        const desiredLength = Math.min(radius*.16,Math.max(10,radius*.07));
         const labelSpace = numbers ? fontSize*1.2 : 2;
-        const width = Math.min(radius*(labelEvery===90 ? .7 : .45),desiredLength*1.5+labelSpace+4);
+        const desiredLength = bandWidth===undefined ? Math.min(radius*.16,Math.max(10,radius*.07)) : Math.max(2,(bandWidth-labelSpace-4)/1.5);
+        const width = Math.min(radius-1,bandWidth??Math.min(radius*(labelEvery===90 ? .7 : .45),desiredLength*1.5+labelSpace+4));
         const majorLength = Math.max(2,Math.min(desiredLength,(width-labelSpace-4)/1.5));
         return {fontSize,majorLength,innerLength:majorLength*.5,innerRadius:radius-width,numbers};
     }
 
-    rulerRadii(radius,count) {
-        const radii=[];
-        for(let i=0;i<count;i++) {
-            radii.push(radius);
-            radius=this.rulerMetrics(radius).innerRadius-2;
-        }
-        return radii;
-    }
-
-    ring(x, y, radius, rotation, divisions, opacity, front=false,labelEvery=30) {
+    ring(x, y, radius, rotation, divisions, intensity, front=false,labelEvery=30,bandWidth,brightness=1,referenceBrightness=1) {
         const ctx = this.ctx;
-        const {fontSize,majorLength,innerLength,innerRadius,numbers}=this.rulerMetrics(radius,labelEvery);
+        const {fontSize,majorLength,innerLength,innerRadius,numbers}=this.rulerMetrics(radius,labelEvery,bandWidth);
         const majorEvery = divisions*labelEvery/360;
         this.rulerMaxFont = Math.max(this.rulerMaxFont,fontSize);
         ctx.save(); ctx.translate(x,y); ctx.rotate(rotation);
         if(front) {
-            // 近側尺面遮住後方線條；不是只把兩組線框疊加提亮。
+            // 只有 B 組有半透明尺身，重疊處仍能透出 A 組。
             ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);
             ctx.moveTo(innerRadius,0);ctx.arc(0,0,innerRadius,0,Math.PI*2);
-            ctx.fillStyle='#031421ed';ctx.fill('evenodd');
-            ctx.shadowColor='#62dfff';ctx.shadowBlur=2.5;
+            ctx.fillStyle='rgba(3,20,33,0.3)';ctx.fill('evenodd');
+
         }
-        const weight=front ? 1.8 : 1;
-        ctx.strokeStyle = front ? `rgba(91,218,255,${opacity})` : `rgba(29,168,237,${opacity})`;
-        ctx.fillStyle = front ? '#d1faff' : `rgba(104,211,255,${Math.min(.82,opacity*2.8)})`;
-        ctx.lineWidth = front ? 1.6 : 1;
+        if(brightness===0){ctx.restore();return;}
+        // 亮度只改 RGB，不讓尺線及數字透出下層；零亮度仍可關閉該組標記。
+        const relative=brightness/referenceBrightness,lineGain=Math.min(1,intensity*referenceBrightness);
+        // 以目前預設色為中點，向下變暗、向上漸近白色，保留線字不透明。
+        const colour=(rgb,gain)=>`rgb(${rgb.map(channel=>{
+            const base=channel*gain;
+            return Math.round(relative<=1 ? base*relative : base+(255-base)*Math.min(1,relative-1));
+        }).join(',')})`;
+        const weight=1.8;
+        ctx.strokeStyle = colour(front ? [91,218,255] : [29,168,237],lineGain);
+        ctx.fillStyle = colour(front ? [209,250,255] : [104,211,255],front ? Math.min(1,referenceBrightness) : Math.min(.82,lineGain*2.8));
+        if(front){ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=2.5;}
+        ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.arc(0,0,radius,0,Math.PI*2); ctx.stroke();
         ctx.beginPath(); ctx.arc(0,0,innerRadius,0,Math.PI*2); ctx.stroke();
         for (let i = 0; i < divisions; i++) {
@@ -156,9 +159,11 @@ class AngelVisual {
         ctx.restore();
     }
 
-    draw(time) {
+    draw(time,humanTime=time) {
         const ctx = this.ctx, w = this.width, h = this.height;
         if (!w || !h) return;
+        this.rain.configure(this.rulerLayout.rain);
+        this.rain.draw(time);
         this.updateHex(time);
         ctx.clearRect(0,0,w,h);
         ctx.strokeStyle = '#16445b22'; ctx.lineWidth = .5;
@@ -168,25 +173,28 @@ class AngelVisual {
         ctx.stroke();
         const large = Math.min(h*.78,w*.72), small = Math.min(h*.5,w*.46);
         this.rulerMaxFont = 0;
-        // 每組同心尺視為同一個剛體；上方獨立的一組順時針旋轉。
-        this.rulerRadii(large*.99,4).forEach((radius,i) => this.ring(w*.015,h*.38,radius,-time*.045,360,.28,false,[15,30,45,90][i]));
-        this.rulerRadii(small*.98,3).forEach((radius,i) => this.ring(w*.98,h*.97,radius,-time*.05,360,.3,false,[30,45,90][i]));
-        const topRadii=this.rulerRadii(small*.94,3);
-        const topY=-Math.max(0,Math.min(h*.16,topRadii.at(-1)-24));
-        topRadii.forEach((radius,i) => this.ring(w*.14,topY,radius,time*.065,360,.64,true,[30,45,90][i]));
-        const {cx,cy,scale,halfWidth}=this.humanLayout(),angle=time*Math.PI*2/this.rotationPeriod;
+        // 同組維持同方向，各圈依獨立設定的速度旋轉。
+        const drawGroup=(key,radius,count,speed,opacity,front,labels)=>{
+            const group=this.rulerLayout.groups[key];
+            window.AngelRulerLayout.bands(radius*group.scale,count,group.hole).forEach((band,i)=>
+                this.ring(w*group.x,h*group.y,band.radius,time*Math.sign(speed)*group.speeds[i]*Math.PI/180,360,opacity,front,labels[i],band.bandWidth,group.brightness,window.AngelRulerLayout.defaults.groups[key].brightness));
+        };
+        drawGroup('left',large*.99,4,-.045,.28,false,[15,30,45,90]);
+        drawGroup('bottom',small*.98,3,-.05,.3,false,[30,45,90]);
+        drawGroup('top',small*.94,3,.065,.64,true,[30,45,90]);
+        const {cx,cy,scale,halfWidth}=this.humanLayout(),angle=humanTime*Math.PI*2/this.rotationPeriod;
         // 壓低人形背後儀表亮度，避免刻度數字穿過臉部與制服輪廓。
         const veil=ctx.createLinearGradient(cx-scale*1.3,0,cx+scale*1.3,0);
         veil.addColorStop(0,'#020c1800');veil.addColorStop(.3,'#020c18e6');
         veil.addColorStop(.7,'#020c18e6');veil.addColorStop(1,'#020c1800');
         ctx.fillStyle=veil;ctx.fillRect(cx-scale*1.3,cy-scale*3.7,scale*2.6,scale*7.1);
         const sine = Math.sin(angle), cosine = Math.cos(angle);
-        if(!this.avatarRenderer?.draw(ctx,w,h,this.canvas.width/w,{cx,cy,scale},angle,this.region,time)) {
+        if(!this.avatarRenderer?.draw(ctx,w,h,this.canvas.width/w,{cx,cy,scale},angle,this.region,humanTime)) {
             const projected = this.vertices.map(([x,y,z]) => {
                 const px=x*cosine+z*sine, depth=-x*sine+z*cosine, perspective=9/(9-depth);
                 return [cx+px*scale*perspective,cy-y*scale*perspective,depth];
             });
-            this.drawHuman(projected,time);
+            this.drawHuman(projected,humanTime);
         }
         const bx=cx-scale*halfWidth,by=cy-scale*3.7,bw=scale*halfWidth*2,bh=scale*7.1;
         ctx.strokeStyle='#71ddff66';ctx.lineWidth=1;
@@ -210,6 +218,8 @@ class AngelVisual {
         if (changed || !this.hexRows) this.hexRows=Array.from({length:4},()=>Array.from({length:3},word));
         else this.hexRows[Math.floor(Math.random()*4)][Math.floor(Math.random()*3)]=word();
         output.textContent=this.hexRows.map(row=>row.join(' ')).join('\n');
+        const scan=document.getElementById('folderScan');
+        if (scan) scan.textContent=`フォルダスキャン：${Array.from({length:6},word).join('/').toLowerCase()}...`;
         this.hexRegion=this.region;
         this.hexTime=time;
     }

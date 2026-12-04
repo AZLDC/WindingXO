@@ -96,7 +96,7 @@ try {
     await until(()=>evaluate('document.hasFocus()'),'headless page focus');
     assert.equal(await evaluate(`(()=>{
         const d=window.windingCursorFrames;
-        return d.frames.length===96&&new Set(d.frames).size>20&&d.width===32&&d.height===32&&d.hotspot.join(',')==='3,2'&&d.duration===6000&&getComputedStyle(document.body).cursor.includes('data:image/png')&&getComputedStyle(document.querySelector('#newFile')).cursor.includes('data:image/png')&&getComputedStyle(document.querySelector('#text')).cursor.includes('data:image/png')&&getComputedStyle(document.querySelector('.resize-handle[data-edge="e"]')).cursor==='ew-resize';
+        return d.frames.length===90&&Object.keys(d.states).length===14&&new Set(d.frames).size>20&&d.width===32&&d.height===32&&d.hotspot.join(',')==='3,2'&&d.duration===1500&&getComputedStyle(document.body).cursor.includes('data:image/png')&&getComputedStyle(document.querySelector('#newFile')).cursor.includes('data:image/png')&&getComputedStyle(document.querySelector('#text')).cursor.includes('data:image/png')&&getComputedStyle(document.querySelector('.resize-handle[data-edge="e"]')).cursor.includes('data:image/png');
     })()`),true,'stored crystal frames apply to normal controls and include text fields and preserve resize cursors');
     assert.equal(await evaluate(`(async()=>{
         const image=new Image();image.src=windingCursorFrames.frames[0];await image.decode();
@@ -104,6 +104,8 @@ try {
         const alpha=(x,y)=>ctx.getImageData(x,y,1,1).data[3];
         return image.width===32&&image.height===32&&alpha(11,10)===0&&alpha(18,17)===0&&alpha(5,6)>0;
     })()`),true,'crystal PNG must keep its transparent center and recessed tail');
+    await evaluate("document.body.dataset.cursor='working'");
+    await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:5,y:5});
     const cursorBefore=await evaluate('document.documentElement.dataset.cursorFrame');
     await delay(150);
     assert.notEqual(await evaluate('document.documentElement.dataset.cursorFrame'),cursorBefore,'crystal must rotate');
@@ -113,6 +115,7 @@ try {
     assert.equal(await evaluate('document.documentElement.dataset.cursorFrame'),cursorPaused,'idle must stop cursor animation');
     await evaluate('window.dispatchEvent(new Event("winding:resume"))');
     await until(()=>evaluate(`document.documentElement.dataset.cursorFrame!==${JSON.stringify(cursorPaused)}`),'cursor resumes after idle');
+    await evaluate('delete document.body.dataset.cursor');
     await send('Input.dispatchMouseEvent',{type:'mousePressed',x:10,y:10,button:'left',clickCount:1});
     await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:10,y:10,button:'left',clickCount:1});
     assert.equal(await evaluate('navigator.userActivation.isActive'),true,'fullscreen requires completed user activation');
@@ -204,8 +207,33 @@ try {
     await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:before.x+65,y:before.y+32,button:'left',clickCount:1});
     const after=await evaluate('(()=>{const r=document.getElementById("dialogTitle").getBoundingClientRect();return {x:r.x,y:r.y};})()');
     assert(after.x>before.x && after.y>before.y,'save dialog must move');
-    await enter('#filename','browser memo.txt');await click('#dialogButtons button');await ready();
+    await enter('#filename','browser memo.txt');
+    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r',unmodifiedText:'\r'});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await ready();
     assert.equal(await evaluate('api("read_file","browser memo.txt")'),'HTML-only note\n筆記');
+    await evaluate('api("save_file","delete guard.txt","keep until explicit confirmation").then(()=>loadFiles(true))');
+    await evaluate('showActions(document.querySelector(\'.file-row[data-name="delete guard.txt"]\'),true)');
+    assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#fileActions button:not([hidden])"),button=>button.textContent)'),['Compile','Active']);
+    assert.equal(await evaluate('document.activeElement.dataset.action'),'compile','keyboard navigation must focus a visible action');
+    await contextMenu('.file-row[data-name="delete guard.txt"]');
+    assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#fileActions button:not([hidden])"),button=>button.textContent)'),['Delete','Compile','Active','Rename']);
+    await click('#fileActions [data-action="delete"]');
+    await until(()=>evaluate('!document.getElementById("modal").hidden'),'delete confirmation');
+    for(let repeat=0;repeat<2;repeat++) {
+        await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r',unmodifiedText:'\r',autoRepeat:repeat>0});
+        await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+        assert.equal(await evaluate('document.getElementById("modal").hidden'),false,'Enter must not confirm deletion');
+        assert.equal(await evaluate('api("read_file","delete guard.txt")'),'keep until explicit confirmation');
+    }
+    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await ready();
+    assert.equal(await evaluate('api("read_file","delete guard.txt")'),'keep until explicit confirmation');
+    await contextMenu('.file-row[data-name="delete guard.txt"]');
+    await click('#fileActions [data-action="delete"]');
+    await until(()=>evaluate('!document.getElementById("modal").hidden'),'explicit delete confirmation');
+    await click('#dialogButtons button');await ready();
+    assert.equal((await evaluate('getWindingAPI().read_file("delete guard.txt")')).ok,false,'mouse confirmation must still delete');
     await enter('#text','copy draft');await shortcut(true);
     await until(()=>evaluate('document.getElementById("dialogTitle").textContent==="另存新檔"'),'Save As');
     await enter('#filename','copy.txt');await click('#dialogButtons button');await ready();
@@ -226,7 +254,8 @@ try {
     assert.equal(await evaluate('api("read_file","Hand Sonic.txt")'),'my edited skill','seed must not overwrite edits');
     await click('#angel');
     await until(()=>evaluate('document.querySelectorAll(".file-row").length===10'),'persisted list');
-    await click('.file-row[data-name="copy.txt"]');await click('[data-action="compile"]');
+    await until(()=>evaluate('openingAnimation===null'),'Angel expansion before file actions');
+    await hover('.file-row[data-name="copy.txt"]');await click('[data-action="compile"]');
     await until(()=>evaluate('!document.getElementById("compileScreen").hidden'),'Compile');
     assert.equal(await evaluate('document.getElementById("editor").hidden'),true);
     assert.equal(await evaluate('document.getElementById("workspace").inert'),true);
@@ -234,7 +263,7 @@ try {
     await until(()=>evaluate('document.getElementById("compileScreen").hidden'),'Compile completion');
     await evaluate('Object.defineProperty(performance,"now",{value:originalNow,configurable:true})');
     await ready();
-    await click('.file-row[data-name="copy.txt"]');
+    await hover('.file-row[data-name="copy.txt"]');
     assert.equal(await evaluate('document.querySelector("[data-action=activate]").disabled'),false);
     await click('[data-action="activate"]');
     await ready();
@@ -261,16 +290,16 @@ try {
             angelVisual.draw(2);angelVisual.ring=original;
             const groups=new Map();
             for(const ring of rings){const key=ring[0]+','+ring[1];if(!groups.has(key))groups.set(key,[]);groups.get(key).push(ring);}
-            const tight=[...groups.values()].every(group=>group.every((ring,i)=>!i||Math.abs(ring[2]-(angelVisual.rulerMetrics(group[i-1][2]).innerRadius-2))<.01));
+            const tight=[...groups.values()].every(group=>group.every((ring,i)=>!i||Math.abs(ring[2]-(angelVisual.rulerMetrics(group[i-1][2],group[i-1][7],group[i-1][8]).innerRadius-2))<.01));
             const top=rings.slice(-3);
             const labels=[...groups.values()].every(group=>JSON.stringify(group.map(r=>r[7]))===JSON.stringify(group.length===4?[15,30,45,90]:[30,45,90]));
             const layers=rings.length===10&&rings.slice(0,7).every(r=>!r[6])&&top.every(r=>r[6]&&r[5]>.6&&r[1]+r[2]>=24);
             const ctx=angelVisual.ctx,stroke=ctx.stroke,fill=ctx.fill;
             function sample(front){let width=0,shadow=0,fills=0,color='';ctx.stroke=()=>{width=Math.max(width,ctx.lineWidth);shadow=Math.max(shadow,ctx.shadowBlur);color=ctx.strokeStyle;};ctx.fill=()=>fills++;angelVisual.ring(0,0,220,0,360,front?.64:.28,front);return {width,shadow,fills,color};}
             const back=sample(false),front=sample(true);ctx.stroke=stroke;ctx.fill=fill;angelVisual.draw(2);
-            const rgb=s=>s.match(/[0-9.]+/g).map(Number);
-            return groups.size===3&&tight&&labels&&layers&&front.width>back.width&&front.shadow>back.shadow&&front.fills>0&&back.fills===0&&rgb(front.color)[0]>rgb(back.color)[0]&&rgb(front.color)[3]>rgb(back.color)[3];
-        })()`),true,'rulers must be tightly nested, front-masked, thicker and brighter');
+            const rgb=s=>s.startsWith('#')?[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)):s.match(/[0-9.]+/g).map(Number);
+            return groups.size===3&&tight&&labels&&layers&&front.width===back.width&&front.shadow>back.shadow&&front.fills>0&&back.fills===0&&rgb(front.color)[0]>rgb(back.color)[0]&&!front.color.startsWith('rgba(')&&!back.color.startsWith('rgba(');
+        })()`),true,'rulers must be tightly nested, B-translucent, equally thick and opaque');
         assert.equal(await evaluate('(()=>{const {cx,scale,halfWidth}=angelVisual.humanLayout();return cx-scale*halfWidth>=0&&cx+scale*halfWidth<=angelVisual.width;})()'),true,'posed arms must fit the canvas');
         assert.equal(await evaluate('(()=>{const s=getComputedStyle(document.querySelector(".visual-heading"));return s.backgroundImage==="none"&&s.backgroundColor==="rgba(0, 0, 0, 0)";})()'),true,'Angel heading and capacity must have a transparent background');
         if(process.env.WINDING_PREVIEW_DIR){
@@ -300,7 +329,7 @@ try {
             const c=document.getElementById('regionControls').getBoundingClientRect();
             return a.x===0&&a.y===0&&a.width===innerWidth&&a.height===innerHeight&&d.right<=innerWidth&&c.bottom<=innerHeight;
         })()`),true);
-        await click('.file-row[data-name="copy.txt"]');await click('[data-action="open"]');await ready();
+        await click('.file-row[data-name="copy.txt"]');await ready();
         await evaluate('text.dispatchEvent(new MouseEvent("contextmenu",{clientX:innerWidth-1,clientY:innerHeight-1,bubbles:true,cancelable:true}))');
         assert.equal(await evaluate('(()=>{const r=document.getElementById("contextMenu").getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;})()'),true);
         await evaluate('document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
@@ -310,7 +339,7 @@ try {
         assert.equal(await evaluate('(()=>{const r=document.querySelector("#modal .dialog").getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&Math.abs(r.x-(innerWidth-r.width)/2)<1;})()'),true);
         await click('#dialogButtons button:nth-child(2)');await ready();
     }
-    await click('.file-row[data-name="copy.txt"]');await click('[data-action="open"]');await ready();
+    await click('.file-row[data-name="copy.txt"]');await ready();
     await enter('#text','idle draft');
     await evaluate('window.idleTime=Date.now()+300000;Date.now=()=>idleTime;window.dispatchEvent(new Event("focus"))');
     assert.equal(await evaluate('Boolean(document.getElementById("idleScreen"))'),true);

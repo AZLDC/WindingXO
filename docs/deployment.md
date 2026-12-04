@@ -41,3 +41,7 @@ GitHub網頁手動上傳不會依`.gitignore`替你排除檔案，請用已封�
 - Python版透過`native/main.py`載入同一份根目錄`index.html`；虛擬環境首次由`RUN.cmd`建立。`texts`及`data`於本機執行時建立，不公開上傳。
 - `tests`、`tools`、`docs`是完整原始碼的一部分，不會在GitHub Pages上執行Python程式。
 - 網頁筆記存在每位訪客自己的IndexedDB。此搬移保留網域、頁面名稱與資料庫名稱，並未提供跨瀏覽器同步功能。
+
+## 圓尺預設與裝置設定
+
+Git內的assets/js/ruler-layout.js是訪客初次使用及恢復預設的來源。本機App調整值另存裝置設定，不直接寫入Git；上傳前將定案的匯出JSON（或Python版data/ruler-settings.json）回填至共用defaults，再驗證及提交。網頁訪客已有的localStorage調整不會被網站更新覆蓋，可用恢復全部預設重新載入網站值。data/與瀏覽器個人設定不放入上傳包。

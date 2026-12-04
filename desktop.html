@@ -3,21 +3,24 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Macrosoft Winding XO — Desktop</title>
-<link rel="stylesheet" href="assets/css/interaction.css?v=crystal2">
+<link rel="stylesheet" href="assets/css/interaction.css?v=states3">
 <link rel="stylesheet" href="assets/css/desktop.css">
-<link rel="stylesheet" href="assets/css/angel.css">
+<link rel="stylesheet" href="assets/css/angel.css?v=shader-rain1">
 <link rel="stylesheet" href="assets/css/echochrome.css">
 <script src="assets/js/browser-api.js"></script>
 <script src="assets/js/runtime.js"></script>
 <script defer src="assets/js/activity.js"></script>
 <script defer src="assets/cursors/crystal-frames.js"></script>
-<script defer src="assets/js/cursor.js?v=2"></script>
+<script defer src="assets/js/cursor.js?v=3"></script>
 <script defer src="assets/models/avatar-mesh.js"></script>
 <script defer src="assets/models/avatar-pose.js"></script>
 <script defer src="assets/js/avatar-renderer.js"></script>
-<script defer src="assets/js/angel-visual.js"></script>
+<script defer src="assets/js/ruler-layout.js"></script>
+<script defer src="assets/fonts/angel-rain-font.js"></script>
+<script defer src="assets/js/angel-rain.js?v=shader-rain1"></script>
+<script defer src="assets/js/angel-visual.js?v=shader-rain1"></script>
 <script defer src="assets/js/editor-history.js"></script>
-<script defer src="assets/js/desktop.js"></script>
+<script defer src="assets/js/desktop.js"></script><script defer src="assets/js/ruler-settings.js"></script>
 <script defer src="assets/js/desktop-context.js"></script>
 <script defer src="assets/js/echochrome.js"></script>
 </head>
@@ -25,12 +28,12 @@
 <main id="workspace" aria-label="桌面">
     <button class="shortcut" id="angel"><span class="angel-icon" aria-hidden="true">✧</span>Angel Player</button>
     <section id="angelPlayer" class="angel-player" aria-label="Angel Player" hidden>
-        <header class="angel-header"><div><span class="angel-brand">✧ ANGEL PLAYER</span><span class="angel-subtitle">MATERIAL / SCRIPT CONTROL</span></div><div class="angel-controls"><button id="minimizeAngel" aria-label="最小化 Angel Player">_</button><button id="closeAngel" aria-label="關閉 Angel Player">×</button></div></header>
+        <header class="angel-header"><div><span class="angel-brand">✧ ANGEL PLAYER</span><span class="angel-subtitle">MATERIAL / SCRIPT CONTROL</span></div><div class="angel-controls"><button id="openAngelRulerTool" aria-label="天使系統設定">設定</button><button id="minimizeAngel" aria-label="最小化 Angel Player">_</button><button id="closeAngel" aria-label="關閉 Angel Player">×</button></div></header>
         <div class="angel-body">
         <aside id="fileSidebar" class="file-sidebar" aria-label="Angel Player 文件列表"><div class="library-heading"><span>FILES</span><button id="newFile" aria-label="新增文件">＋ NEW</button></div><div id="fileList" role="menu"></div><footer class="library-footer"><span id="fileCount">00 FILES</span><span>LOCAL</span></footer></aside>
         <div id="visualStage" class="visual-stage">
         <canvas id="angelCanvas" aria-label="旋轉刻度環與三維網格人形"></canvas>
-        <div class="visual-heading"><span>ANGEL PLAYER</span><small>BODY STRUCTURE / ANALYSIS</small><small id="diskUsage" class="disk-usage" aria-label="磁碟總容量與使用率">DISK …</small></div>
+        <div class="visual-heading"><span>ANGEL PLAYER</span><small>BODY STRUCTURE / ANALYSIS</small><small id="diskUsage" class="disk-usage" aria-label="磁碟總容量與使用率">DISK …</small><small id="folderScan" class="folder-scan" aria-label="フォルダスキャン">フォルダスキャン：…</small></div>
         <section class="angel-details" aria-label="部位掛載與資源用量"><header>REGION / INSPECTION</header><dl><dt>REGION</dt><dd id="regionName">TORSO</dd><dt id="detailFileLabel">SKILLS</dt><dd id="detailFilename">(null)</dd><dt id="detailStateLabel">SLOTS</dt><dd id="detailState">0 MOUNTED</dd><dt id="detailSizeLabel">USED</dt><dd id="detailSize">0% / 100%</dd></dl><p id="regionDescription">Upper body contour and surface grid.</p><div class="machine-code" aria-label="虛構機械碼"><span>CODE / SIMULATED</span><pre id="machineCode" aria-hidden="true"></pre></div></section>
         <section id="regionControls" class="region-controls" aria-label="部位選擇"><div class="region-buttons"><button data-region="head" aria-pressed="false">HEAD</button><button data-region="torso" aria-pressed="true">TORSO</button><button data-region="arms" aria-pressed="false">ARMS</button><button data-region="legs" aria-pressed="false">LEGS</button></div></section>
         <div class="visual-readout"><span>AXIS Y / <b id="rotationAngle">000.0°</b></span><span id="activeCount">00 ACTIVE</span></div>
@@ -51,12 +54,11 @@
 </section>
 <div id="startMenu" class="start-menu" lang="ja" aria-label="スタート メニュー" hidden>
     <header class="xp-user"><span aria-hidden="true">✧</span>ユーザー</header>
-    <div class="xp-menu-columns"><div class="xp-programs"><button id="openEchochrome" class="xp-menu-item echo-menu-item"><img class="echo-icon" src="assets/icons/echochrome.png" alt=""><span><strong>Echochrome</strong><small>無限回廊ブラウザ</small></span></button><div class="xp-menu-item" aria-disabled="true"><span>✉</span><div><strong>電子メール</strong><small>Outlook Express</small></div></div><hr><p class="xp-menu-item" aria-disabled="true">アクセサリ</p><p class="xp-menu-item" aria-disabled="true">エンターテイメント</p><div class="xp-all-programs" aria-disabled="true">すべてのプログラム <span>▶</span></div></div><div class="xp-places" aria-hidden="true"><p>📁 マイ ドキュメント</p><p>▧ マイ ピクチャ</p><p>♫ マイ ミュージック</p><p>▣ マイ コンピュータ</p><hr><p>⚙ コントロール パネル</p><p>？ ヘルプとサポート</p><p>⌕ 検索</p><p>ファイル名を指定して実行</p></div></div>
+    <div class="xp-menu-columns"><div class="xp-programs"><button id="openEchochrome" class="xp-menu-item echo-menu-item"><img class="echo-icon" src="assets/icons/echochrome.png" alt=""><span><strong>Echochrome</strong><small>無限回廊ブラウザ</small></span></button><div class="xp-menu-item" aria-disabled="true"><span>✉</span><div><strong>電子メール</strong><small>Outlook Express</small></div></div><hr><p class="xp-menu-item" aria-disabled="true">アクセサリ</p><p class="xp-menu-item" aria-disabled="true">エンターテイメント</p><div class="xp-all-programs" aria-disabled="true">すべてのプログラム <span>▶</span></div></div><div class="xp-places"><p>📁 マイ ドキュメント</p><p>▧ マイ ピクチャ</p><p>♫ マイ ミュージック</p><p>▣ マイ コンピュータ</p><hr><a id="openRulerTool" class="ruler-tool-link" href="tools/ruler-layout/index.html" target="_blank" rel="noopener">⚙ コントロール パネル</a><p>？ ヘルプとサポート</p><p>⌕ 検索</p><p>ファイル名を指定して実行</p></div></div>
     <footer class="xp-power"><button id="logout"><span aria-hidden="true">⇥</span>ログオフ</button><button id="shutdown"><span aria-hidden="true">⏻</span>終了オプション</button></footer>
 </div>
 <div id="fileActions" class="file-actions" role="menu" aria-label="檔案操作" hidden>
-    <button role="menuitem" data-action="open">Open</button>
-    <button role="menuitem" data-action="delete">Delete</button>
+    <button role="menuitem" data-action="delete" hidden>Delete</button>
     <button role="menuitem" data-action="compile">Compile</button>
     <button role="menuitem" data-action="activate" disabled>Active</button>
     <button role="menuitem" data-action="rename" hidden>Rename</button>
@@ -76,5 +78,6 @@
         <p class="compile-hint">ANGEL SYSTEM · COMPILE</p>
     </div>
 </section>
+<dialog id="rulerSettings" aria-label="天使系統設定"><header><span>ANGEL PLAYER / 天使系統設定</span><span id="rulerSettingsStatus" role="status">設定保存在這台裝置。</span><button id="closeRulerSettings" aria-label="關閉天使系統設定">×</button></header><iframe id="rulerSettingsFrame" title="天使系統調整工具"></iframe></dialog>
 </body>
 </html>

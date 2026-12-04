@@ -112,6 +112,8 @@ document.addEventListener('DOMContentLoaded', () => {
         location.replace(new URL('./Loading.html', location.href).href);
     }
 
+    window.addEventListener('winding:settings-input',()=>{if(!boot&&!blank){lastInput=Date.now();armIdle();}});
+
     function input(event) {
         let changed = true;
         if (event.type === 'mousemove') {

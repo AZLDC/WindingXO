@@ -8,14 +8,16 @@ import sys
 from pathlib import Path
 
 from storage import TextStore
+from ruler_settings import RulerSettings
 from window_state import WindowState, capture_window_state, fit_window_state
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 class DesktopAPI:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, settings_path=None):
         self._store = TextStore(root)
+        self._ruler_settings = RulerSettings(settings_path or root / '.ruler-settings.json')
         self._window = None
         self._fullscreen = True
         self._restore_state = None
@@ -27,6 +29,12 @@ class DesktopAPI:
             return {"ok": False, "conflict": True, "error": str(error)}
         except (OSError, ValueError, UnicodeError) as error:
             return {"ok": False, "error": str(error)}
+
+    def read_ruler_settings(self):
+        return self._call(self._ruler_settings.read)
+
+    def save_ruler_settings(self, value):
+        return self._call(self._ruler_settings.save, value)
 
     def list_files(self):
         return self._call(self._store.list)
@@ -88,7 +96,7 @@ def main():
         raise SystemExit("請先用 RUN.cmd 安裝套件並啟動。")
     if sys.platform == "win32":
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Macrosoft.WindingXO.Desktop")
-    api = DesktopAPI(args.texts_dir)
+    api = DesktopAPI(args.texts_dir, ROOT / "data/ruler-settings.json")
     state = fit_window_state(WindowState.load(args.state_file), webview.screens)
     api._fullscreen = state.fullscreen
     api._restore_state = state

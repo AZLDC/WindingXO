@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Angel Player 天使系統調整工具</title><link rel="stylesheet" href="tool.css"><script defer src="../../assets/js/ruler-layout.js"></script><script defer src="tool.js"></script></head>
+<body>
+<header><h1>天使系統調整工具</h1><p>調整字母瀑布及 A／B／C 圓尺。預覽使用正式畫面的圓尺繪製程式。</p></header>
+<main>
+<aside>
+<details open id="rainControls"><summary>字母瀑布</summary><div id="rainFields"></div><label class="check"><input id="rainGlyphRandomness" type="checkbox" checked> 隨機替換字母</label><div class="buttons"><button id="randomRain">重新隨機</button><button id="resetRain">重設瀑布</button></div><p class="hint">範圍依右側繪圖區計算；字串數量以目前密度為100%，增加數量不會放大字母。每串字母數在啟用隨機時會有變化。</p></details><hr><label>選擇圓尺<select id="group"><option value="left">A · 左側中段（四圈）</option><option value="top">B · 左上（三圈）</option><option value="bottom">C · 右下（三圈）</option></select></label>
+<fieldset id="groupControls"><legend id="groupTitle">A · 左側中段（四圈）</legend><div class="field"><label for="x">圓心 X（預覽區寬度 %）</label><input id="x" type="range" min="-30" max="130" step=".5"><input id="xNumber" aria-label="圓心 X 數值" type="number" min="-30" max="130" step=".5"></div>
+<div class="field"><label for="y">圓心 Y（預覽區高度 %）</label><input id="y" type="range" min="-30" max="130" step=".5"><input id="yNumber" aria-label="圓心 Y 數值" type="number" min="-30" max="130" step=".5"></div>
+<div class="field"><label for="scale">圓尺大小（%）</label><input id="scale" type="range" min="20" max="300" step="1"><input id="scaleNumber" aria-label="圓尺大小數值" type="number" min="20" max="300" step="1"></div>
+<div class="field"><label for="hole">中央留白半徑（外半徑 %）</label><input id="hole" type="range" min="2" max="75" step="1"><input id="holeNumber" aria-label="中央留白數值" type="number" min="2" max="75" step="1"></div>
+<div class="field"><label for="brightness">本組亮度（%，中點為目前預設）</label><input id="brightness" type="range" min="0" max="200" step="1"><input id="brightnessNumber" aria-label="本組亮度數值" type="number" min="0" max="200" step="1"></div>
+<fieldset><legend>各圈速度（°／秒，由外往內）</legend><p class="hint">0 為停止。左側與右下逆時針，左上順時針。</p><div id="speedControls"></div></fieldset>
+</fieldset>
+<p class="hint">縮小中央留白會加寬每圈刻度帶。X／Y 可超出 0～100%，讓圓尺只露出一部分。</p>
+<output id="metrics">等待預覽…</output>
+<div class="buttons"><button id="resetGroup">重設此組</button><button id="resetAll">恢復全部預設</button></div>
+<hr>
+<label>預覽尺寸<select id="viewport"><option value="1280,800">1280 × 800</option><option value="1053,512">1053 × 512</option><option value="800,600">800 × 600</option><option value="390,600">390 × 600</option><option value="390,844">390 × 844</option></select></label>
+<label class="check"><input id="handles" type="checkbox" checked> 顯示圓心控制點</label>
+<label class="check"><input id="pauseHuman" type="checkbox"> 暫停人偶旋轉</label>
+<label class="check"><input id="pauseRain" type="checkbox"> 暫停文字瀑布</label>
+<button id="pause">暫停全部動畫</button>
+<hr>
+<div class="buttons"><button id="export">匯出 JSON</button><label class="import">匯入 JSON<input id="import" type="file" accept=".json,application/json"></label></div>
+<label for="json">設定內容（可選取複製）</label><textarea id="json" readonly spellcheck="false"></textarea>
+<p id="status" role="status">設定僅保存為本工具的草稿；匯出後再回填正式畫面。</p>
+</aside>
+<section id="workbench" aria-label="圓尺預覽"><div id="frameBox"><iframe id="preview" title="Angel Player 系統預覽" src="preview.html"></iframe></div></section>
+</main>
+</body></html>

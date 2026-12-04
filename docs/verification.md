@@ -15,6 +15,7 @@
 node tests/avatar_surface_check.mjs
 node tests/avatar_pose_check.mjs
 node tests/avatar_normal_check.mjs
+node tests/ruler_layout_check.mjs
 node tests/avatar_render_check.mjs
 node tests/browser_check.mjs
 ```
@@ -23,7 +24,7 @@ node tests/browser_check.mjs
 | --- | --- | --- |
 | Python單元測試 | 文字保存、名稱／大小限制、視窗狀態、啟動參數、根目錄入口及上傳包排除規則 | 使用臨時目錄及假視窗，不開啟GUI；Windows缺少符號連結權限時跳過該項測試 |
 | `avatar_surface_check.mjs` | 後腦平行縮面、逐點對應、僅加28面／14點、共面及朝向、身體座標與拓撲雜湊保護、接縫與破洞檢查 | 直接檢查模型幾何，不啟動瀏覽器 |
-| `browser_check.mjs` | 預設文件、保存／另存／衝突、復原與重做、右鍵、Compile／Active、子選單、閒置保存及重登入、框架與關機 | 啟動無視窗Edge，使用獨立臨時瀏覽器設定檔 |
+| `browser_check.mjs` | 預設文件、保存／另存／衝突、復原與重做、右鍵限定Delete／Rename、刪除確認阻擋Enter與Esc取消、Compile／Active、子選單、閒置保存及重登入、框架與關機 | 啟動無視窗Edge，使用獨立臨時瀏覽器設定檔 |
 | `catalog_check.py` | Python／瀏覽器JSON索引、舊資料庫升級、掛載及容量、固定消耗、改名取消／重名／草稿、重載保存與列表快取 | 無視窗Edge，臨時文件及瀏覽器設定檔；1280×800、800×600、390×844、640×480長名稱三能力版面稽核與截圖存於`.scratch/local/catalog/` |
 | `avatar_normal_check.mjs` | 平滑共用法線、單位向量及相鄰面方向 | 純資料測試，不開啟瀏覽器 |
 | `avatar_render_check.mjs` | 低面Shader、法線實際影響光照像素、正側背及斜後頭部近照、部位切換、WebGL回退、儲存聯動及桌機／手機版面 | 無視窗Edge及獨立臨時設定檔；截圖與量測留在`.scratch/local/avatar-lowpoly/` |
@@ -65,6 +66,9 @@ HTML中的內嵌JavaScript也屬於語法檢查範圍。
 ```powershell
 .venv\Scripts\python.exe -m pip install -r tests/requirements.txt
 .venv\Scripts\python.exe tests/angel_check.py
+.venv\Scripts\python.exe tests/file_list_check.py
+.venv\Scripts\python.exe tests/ruler_tool_check.py
+.venv\Scripts\python.exe tests/password_mask_check.py
 .venv\Scripts\python.exe tests/editor_check.py
 .venv\Scripts\python.exe tests/boot_check.py
 .venv\Scripts\python.exe tests/idle_check.py
@@ -86,3 +90,22 @@ HTML中的內嵌JavaScript也屬於語法檢查範圍。
 - 文字保存失敗保留草稿，閒置重登入先等待自動保存完成。
 - 原生視窗直接關閉不出現未儲存提示；介面內的離開動作仍處理草稿。
 - 上傳包包含根目錄HTML、assets、native、測試、工具與文件，排除個人資料及本機環境。
+
+## 游標狀態與字母瀑布
+
+```powershell
+node tests/cursor_state_check.mjs
+node tests/shader_rain_check.mjs
+node tests/cursor_rain_check.mjs
+.venv\Scripts\python.exe -m unittest discover -s tests -p test_angel_font.py
+```
+
+游標檢查驗證14種用途、Arrow的120幀／2秒、兩種90幀／1.5秒動畫與11種靜態狀態。瀏覽器檢查驗證文字／縮放／標題列用途、Compile忙碌與取消恢復、Shader固定字格的換字／頭尾像素變化、60幀上限與閒置暫停、1280×800與390×844尺寸、字型載入失敗時保留原有畫面。功能規格見[水晶游標](cursors.md)與[Angel Rain](angel-rain.md)。
+
+Shader專項另檢查每格一次GPU繪製、穩態零貼圖上傳、無WebGL時保留原介面，以及首次字型載入途中／暫停中失去WebGL連線後恢復。
+
+圓尺控制設定與實際亮度繪製檢查：`node tests/ruler_controls_check.mjs`、`node tests/ruler_style_check.mjs`。既有 ruler_tool_check.py 同時檢查三組位置／亮度、十圈獨立速度、控制台入口及桌面／手機版面，稽核資料保存在 .scratch/local/ruler-tool/。
+
+App設定聯動：`.venv\Scripts\python.exe tests/ruler_settings_check.py`驗證框架內網頁／原生API的即時套用、保存、重新載入、還原預設及兩種版面；`test_ruler_settings.py`驗證原生設定原子保存與拒絕無效值。
+
+瀑布參數：`node tests/rain_settings_check.mjs`驗證正規化及舊JSON相容；App聯動檢查同時以GPU像素驗證範圍裁切、字串數量為零、零速停止及重開後保存。工具與App字級維持12～23px，依使用者設定的圓尺尺寸計算，不要求縮小的圓尺仍達20px。

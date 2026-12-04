@@ -12,6 +12,10 @@
 /* Angel 使用整個App畫面；系統工作列只在返回桌面時出現。 */
 body.angel-open #workspace{inset:0}body.angel-open .taskbar,body.angel-open #startMenu{display:none}body.angel-open .angel-player{box-shadow:none}
 .visual-heading{padding:0 0 8px;background:transparent}
+.visual-heading>span{background:linear-gradient(180deg,#fff 0%,#c5efff 42%,#379dc8 100%);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 0 12px #72d5ff44}
+.visual-heading .folder-scan{width:0;min-width:100%;font:9px/1.45 Consolas,monospace;letter-spacing:.03em;overflow-wrap:anywhere;color:#9ed9e9;margin-top:5px}
+@media(min-width:651px){.angel-details{top:148px}}
+@media(max-width:650px){.visual-heading .folder-scan{font-size:8px}}
 .visual-heading .disk-usage{font:11px Consolas,monospace;letter-spacing:.04em;color:#9ed9e9;margin-top:6px}
 @media(max-width:650px){.visual-heading .disk-usage{font-size:8px;letter-spacing:0}}
 .region-controls{position:absolute;right:18px;bottom:52px;width:190px;padding:10px;border:1px solid #20546a;background:linear-gradient(125deg,#063045ad,#03101bee);box-shadow:inset 0 0 20px #0b283c55}
@@ -34,7 +38,7 @@ body.angel-open #workspace{inset:0}body.angel-open .taskbar,body.angel-open #sta
 .angel-modal #dialogButtons button{border:1px solid #2c849c;border-radius:0;background:#062639;box-shadow:none;color:#9ce9ff;font:11px Consolas}
 .angel-modal #dialogButtons button:hover,.angel-modal #dialogButtons button:focus-visible{background:#0b4960;outline:1px solid #9ce9ff}
 @media(max-width:950px){.region-controls{width:155px;right:12px}}
-.mounted-skill{display:block}.mounted-skill+.mounted-skill{margin-top:6px}.angel-details{max-height:calc(100% - 260px);overflow:auto}
+.mounted-skill{display:block}.mounted-skill+.mounted-skill{margin-top:6px}.angel-details{max-height:calc(100% - 292px);overflow:auto}
 .machine-code{margin-top:10px;padding-top:8px;border-top:1px solid #20546a;font:8px Consolas,monospace;color:#79bbd4}.machine-code>span{letter-spacing:.08em}.machine-code pre{margin:6px 0 0;font:10px/1.6 Consolas,monospace;white-space:pre;color:#b5dfef}
 @media(max-width:950px){.machine-code pre{font-size:9px}}
 @media(max-width:650px){.machine-code pre{font-size:10px}}
@@ -51,3 +55,8 @@ body.angel-open #workspace{inset:0}body.angel-open .taskbar,body.angel-open #sta
 .angel-editor textarea::-webkit-scrollbar-button:single-button:horizontal:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%234bb4cf' d='m2 0 6 4-6 4Z'/%3E%3C/svg%3E")}
 .angel-editor textarea::-webkit-scrollbar-button:single-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%234bb4cf' d='M0 6 4 0 8 6Z'/%3E%3C/svg%3E")}
 .angel-editor textarea::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%234bb4cf' d='m0 2 4 6 4-6Z'/%3E%3C/svg%3E")}
+
+/* 瀑布只在視覺區最底層，不攔截文件、模型與控制項操作。 */
+.angel-rain{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;contain:strict}
+.xp-places .ruler-tool-link{display:block;padding:8px 0;color:inherit;text-decoration:none}.xp-places .ruler-tool-link:hover,.xp-places .ruler-tool-link:focus-visible{background:#316ac5;color:#fff}
+#rulerSettings{width:calc(100vw - 20px);height:calc(100dvh - 20px);max-width:none;max-height:none;padding:0;border:1px solid #397a96;background:#030c17;color:#c9edff;overflow:hidden}#rulerSettings[open]{display:flex;flex-direction:column}#rulerSettings::backdrop{background:#0009}#rulerSettings>header{display:flex;align-items:center;gap:12px;padding:8px 12px;flex:none;font:12px Arial}#rulerSettingsStatus{margin-left:auto;font-size:11px}#closeRulerSettings{background:#071f31;border:1px solid #397a96;color:#c9edff;padding:5px 10px;cursor:pointer}#rulerSettingsFrame{width:100%;flex:1;min-height:0;border:0}@media(max-width:650px){#rulerSettings{width:100vw;height:100dvh;border:0}#rulerSettings>header{flex-wrap:wrap;gap:6px}#rulerSettingsStatus{order:3;width:100%;margin:0}#closeRulerSettings{margin-left:auto}}

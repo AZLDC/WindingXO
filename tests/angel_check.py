@@ -31,7 +31,7 @@ def run():
             page.locator(selector).evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}",value)
 
         def actions(name):
-            page.locator(f'.file-row[data-name="{name}"]').evaluate('el=>el.click()')
+            page.locator(f'.file-row[data-name="{name}"]').dispatch_event('pointermove')
             expect(page.locator('#fileActions')).to_be_visible()
 
         page.goto((ROOT/'desktop.html').as_uri())
@@ -90,7 +90,8 @@ def run():
             groups.setdefault((a[0],a[1]),[]).append(b[3]-a[3])
         assert len(groups)==3
         for (_,y),angles in groups.items():
-            assert max(angles)-min(angles)<1e-9, '同心刻度必須整組同速同向'
+            speeds = [4, 2, 3] if y < 0 else [5, 3, 4, 1] if len(angles) == 4 else [5, 2, 3]
+            assert all(abs(abs(angle) - speed * 3.141592653589793 / 180) < 1e-9 for angle, speed in zip(angles, speeds)), '各圈依正式設定的獨立速度旋轉'
             assert all(angle>0 for angle in angles) if y<0 else all(angle<0 for angle in angles)
         assert page.evaluate('''()=>{
             angelVisual.stop();
@@ -102,6 +103,9 @@ def run():
             const delta=(a,b)=>Math.max(...a.map((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1])));
             return delta(samples[0],samples[2])<1e-6&&delta(samples[0],samples[1])>1;
         }'''), '人形依既有週期完成一圈，回退投影保持一致'
+        expect(page.locator('#folderScan')).to_contain_text('フォルダスキャン：')
+        assert page.locator('#folderScan').evaluate('el=>/^フォルダスキャン：(?:[0-9a-f]{4}\\/){5}[0-9a-f]{4}\\.\\.\\.$/.test(el.textContent)')
+        assert page.locator('.visual-heading>span').evaluate('el=>getComputedStyle(el).backgroundImage.startsWith("linear-gradient")')
         expect(page.locator('#diskUsage')).to_contain_text('% USED')
         disk_usage=api.get_disk_usage
         api.get_disk_usage=lambda:{'ok':True,'value':{'total':4_000_000_000,'used':1_280_000_000}}
@@ -112,8 +116,8 @@ def run():
         expect(page.locator('#diskUsage')).to_have_text('DISK UNAVAILABLE')
         api.get_disk_usage=disk_usage
         page.evaluate('refreshDiskUsage()')
-        page.wait_for_function('Number(document.getElementById("angelCanvas").dataset.rulerFont)>=20')
-        assert float(page.locator('#angelCanvas').get_attribute('data-ruler-font'))>=20
+        page.wait_for_function('Number(document.getElementById("angelCanvas").dataset.rulerFont)>=12')
+        assert float(page.locator('#angelCanvas').get_attribute('data-ruler-font'))>=12
         first=page.locator('#angelCanvas').screenshot()
         before=int(page.locator('#angelCanvas').get_attribute('data-frames'))
         page.wait_for_function('(before)=>Number(document.getElementById("angelCanvas").dataset.frames)>before+5',arg=before)
@@ -136,11 +140,12 @@ def run():
         expect(page.locator('#editor')).to_be_hidden()
         expect(page.locator('#fileSidebar')).to_be_visible()
         actions('memo.txt')
-        assert page.locator('#fileActions button:visible').all_text_contents()==['Open','Delete','Compile','Active']
+        assert page.locator('#fileActions button:visible').all_text_contents()==['Compile','Active']
         expect(page.locator('[data-action="activate"]')).to_be_disabled()
-        click('[data-action="open"]')
+        click('.file-row[data-name="memo.txt"]')
         expect(page.locator('#text')).to_have_value('筆記\nprint("hello")')
         actions('memo.txt')
+        page.locator(f'.file-row[data-name="{page.evaluate("selectedFile")}"]').dispatch_event('contextmenu')
         click('[data-action="delete"]')
         click('#dialogButtons button:nth-child(2)')
         assert api._store.list()==['memo.txt']
@@ -182,7 +187,7 @@ def run():
                 const disk=document.getElementById('diskUsage').getBoundingClientRect();
                 return title.left>=innerWidth/2&&innerWidth-title.right>=10&&innerWidth-title.right<=30&&Math.abs(title.left-disk.left)<1;
             }'''), '標題位於右半部、右緣留白，容量對齊A左側'
-            click('[data-action="open"]')
+            click('.file-row[data-name="memo.txt"]')
             assert page.locator('#editor').evaluate("el=>{const r=el.getBoundingClientRect(),s=el.parentElement.getBoundingClientRect();return r.left>=s.left&&r.top>=s.top&&r.right<=s.right+.5&&r.bottom<=s.bottom+.5;}")
             click('#editor [data-command="close"]')
             page.screenshot(path=str(output/f'angel-{width}.png'))
@@ -202,20 +207,23 @@ def run():
         expect(page.locator('#angelPlayer')).to_be_hidden()
         frozen=page.locator('#angelCanvas').get_attribute('data-frames')
         frozen_hex=page.locator('#machineCode').text_content()
-        page.wait_for_timeout(100)
+        frozen_scan=page.locator('#folderScan').text_content()
+        page.wait_for_timeout(1100)
         assert page.locator('#angelCanvas').get_attribute('data-frames')==frozen
         assert page.locator('#machineCode').text_content()==frozen_hex
+        assert page.locator('#folderScan').text_content()==frozen_scan
         click('#angelTask')
         expect(page.locator('.file-row')).to_have_count(71)
         assert page.locator('#fileList').evaluate('el=>el.scrollHeight>el.clientHeight&&getComputedStyle(el).scrollbarWidth==="none"')
         actions('note-00.txt')
+        page.locator(f'.file-row[data-name="{page.evaluate("selectedFile")}"]').dispatch_event('contextmenu')
         click('[data-action="delete"]')
         click('#dialogButtons button:first-child')
         expect(page.locator('.file-row')).to_have_count(70)
         assert 'note-00.txt' not in api._store.list()
         assert len(list((Path(folder)/'.trash').iterdir()))==1
         actions('memo.txt')
-        click('[data-action="open"]')
+        click('.file-row[data-name="memo.txt"]')
         enter('#text','unsaved draft')
         click('#minimizeAngel')
         click('#start');click('#logout')
