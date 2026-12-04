@@ -50,6 +50,7 @@ py -3 -m venv .venv
 - App失去焦點的時間也計入閒置，其他程式上的操作不會重設此App倒數；返回App時補查是否已滿5分鐘，避免背景計時器延遲而跳過黑屏。
 - 模擬重開機先等待未儲存文字自動保存：具名文件存回原名稱，未命名用`Untitled.txt`／`Untitled (1).txt`等未佔用名稱，不覆蓋其他文件。成功後回Loading及登入，桌面不自動開啟Angel Player或編輯器，已保存的編譯及掛載狀態保留。保存失敗則留在原畫面並顯示錯誤，避免遺失內容。
 - 密碼明碼設在 [assets/js/config.js](assets/js/config.js)，比對大小寫，錯誤顯示 ACCESS DENIED；僅為玩具演出。
+- 密碼欄使用原生password型別並以全形星號顯示；反白、插入線、滑鼠／觸控命中位置與長密碼捲動共用星號座標，支援全選、正反向拖曳、Shift延伸與雙擊全選。選取、取代文字時不顯示明碼，停用瀏覽器的密碼顯示按鈕。無視窗Edge驗證：`.venv\Scripts\python.exe tests/password_mask_check.py`。
 - 登入右下角電源圖示只關閉此 App。
 
 ## XP 桌面與開始功能表

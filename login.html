@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Winding XO — Authentication</title>
-<link rel="stylesheet" href="assets/css/interaction.css?v=crystal2">
+<link rel="stylesheet" href="assets/css/interaction.css?v=states3">
 <script src="assets/js/browser-api.js"></script>
 <script src="assets/js/runtime.js"></script>
 <script defer src="assets/js/activity.js"></script>
 <script defer src="assets/cursors/crystal-frames.js"></script>
-<script defer src="assets/js/cursor.js?v=2"></script>
+<script defer src="assets/js/cursor.js?v=3"></script>
 <script src="assets/js/config.js"></script>
 <style>
 :root{color-scheme:dark;font-family:Arial,Helvetica,sans-serif}
@@ -35,12 +35,16 @@ label{display:block;font-size:12px;font-weight:bold;letter-spacing:.17em;margin-
 box-shadow:inset 0 0 15px #0785ba44,0 0 10px #1bf3ff24}
 .field:focus-within{border-color:#b4ffff;box-shadow:inset 0 0 15px #0785ba55,0 0 18px #1bf3ff77}
 .field input{position:absolute;inset:0;width:100%;height:100%;padding:0 15px;border:0;background:transparent;
-color:transparent;caret-color:transparent;font-size:21px;outline:0;z-index:2}
+color:transparent;caret-color:transparent;font-size:21px;outline:0;z-index:2;touch-action:none}
+.field input::selection{color:transparent;background:transparent}
+.field input::-ms-reveal{display:none}
 .mask{position:absolute;inset:0;padding:0 15px;overflow:hidden;white-space:nowrap;pointer-events:none;font-size:21px;
 letter-spacing:2px;color:#ddfcff;text-shadow:0 0 8px #82efff;display:flex;align-items:center}
 .mask .masked-text{white-space:pre;flex:none}
-.mask .visual-caret{display:none;height:25px;width:1px;margin-left:0;background:#bfffff;box-shadow:0 0 6px #83f6ff;flex:none;animation:caret-blink 1s steps(1,end) infinite}
-.field:focus-within .mask .visual-caret{display:inline-block}
+.mask .masked-selection{background:#197b9c88}
+.mask .visual-caret{position:absolute;display:none;height:25px;width:1px;background:#bfffff;box-shadow:0 0 6px #83f6ff;animation:caret-blink 1s steps(1,end) infinite}
+.field:focus-within .mask:not(.has-selection) .visual-caret{display:block}
+.field:not(:focus-within) .masked-selection{background:transparent}
 @keyframes caret-blink{50%{opacity:0}}
 .footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:17px}
 .status{font-size:11px;letter-spacing:.05em;color:#74c0ce}
@@ -61,8 +65,8 @@ button:disabled{cursor:not-allowed;opacity:.4;filter:none}
 <form id="loginForm" autocomplete="off">
 <label for="password">PASSWORD</label>
 <div class="field">
-<input id="password" name="password" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PASSWORD" maxlength="128" autofocus>
-<div id="mask" class="mask" aria-hidden="true"><span id="maskedBefore" class="masked-text"></span><span id="visualCaret" class="visual-caret"></span><span id="maskedAfter" class="masked-text"></span></div>
+<input id="password" name="password" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PASSWORD" maxlength="128" autofocus>
+<div id="mask" class="mask" aria-hidden="true"><span id="maskedBefore" class="masked-text"></span><span id="maskedSelected" class="masked-text masked-selection"></span><span id="maskedAfter" class="masked-text"></span><span id="visualCaret" class="visual-caret"></span></div>
 </div>
 <div class="footer"><div class="status" id="status" aria-live="polite">ENTER PASSWORD</div><button id="enter" type="submit" disabled>ENTER</button></div>
 </form>
@@ -70,11 +74,12 @@ button:disabled{cursor:not-allowed;opacity:.4;filter:none}
 </main>
 <button id="power" class="power" type="button" aria-label="關閉 App" title="關閉 App"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 5.8a8 8 0 1 0 11.4 0"/></svg></button>
 <script>
-// 使用一般文字輸入框保存實際輸入，另外用全形星號呈現遮罩。
+// 使用原生密碼欄位保護選取內容，另外用全形星號呈現遮罩。
 // 僅在本頁比對 config 中的演出用密碼，不儲存或傳送輸入內容。
 const input = document.getElementById('password');
 const mask = document.getElementById('mask');
 const maskedBefore = document.getElementById('maskedBefore');
+const maskedSelected = document.getElementById('maskedSelected');
 const maskedAfter = document.getElementById('maskedAfter');
 const visualCaret = document.getElementById('visualCaret');
 const button = document.getElementById('enter');
@@ -90,22 +95,23 @@ document.getElementById('power').onclick = async event => {
     } catch (error) { statusText.textContent = error.message; }
     finally { power.disabled = false; }
 };
+function characterIndex(offset) {
+    return Array.from(input.value.slice(0, offset)).length;
+}
 function refresh() {
     const length = Array.from(input.value).length;
-    // 自訂游標與全形星號採用同一組字體排版，避免原生游標依實際密碼字元寬度定位。
-    const cursor = Math.min(length, Array.from(input.value.slice(0, input.selectionStart ?? input.value.length)).length);
-    maskedBefore.textContent = '＊'.repeat(cursor);
-    maskedAfter.textContent = '＊'.repeat(length - cursor);
-    // 長密碼時保持游標可見。
-    requestAnimationFrame(() => {
-        const areaWidth = mask.clientWidth - 30;
-        const caretX = maskedBefore.offsetWidth;
-        const existing = Number(mask.dataset.scrollX || 0);
-        const shifted = Math.max(0, caretX - Math.max(0, areaWidth - 4));
-        const scrollX = caretX < existing ? caretX : Math.max(existing, shifted);
-        maskedBefore.style.transform = '';
-        mask.scrollLeft = scrollX;
-    });
+    const start = characterIndex(input.selectionStart ?? input.value.length);
+    const end = characterIndex(input.selectionEnd ?? input.value.length);
+    maskedBefore.textContent = '＊'.repeat(start);
+    maskedSelected.textContent = '＊'.repeat(end - start);
+    maskedAfter.textContent = '＊'.repeat(length - end);
+    mask.classList.toggle('has-selection', start !== end);
+    // 反白、插入線、捲動共用可見星號的座標；原生密碼字形只負責編輯。
+    const caretX = maskedBefore.getBoundingClientRect().width +
+        (input.selectionDirection === 'backward' ? 0 : maskedSelected.getBoundingClientRect().width);
+    visualCaret.style.left = `${15 + caretX}px`;
+    const areaWidth = mask.clientWidth - 30;
+    mask.scrollLeft = Math.max(0, Math.min(mask.scrollLeft, caretX), caretX - areaWidth + 4);
     button.disabled = length === 0;
     statusText.textContent = length ? 'ACCESS READY' : 'ENTER PASSWORD';
 }
@@ -113,6 +119,51 @@ input.addEventListener('input', refresh);
 input.addEventListener('click', refresh);
 input.addEventListener('keyup', event => { if (event.key !== 'Enter') refresh(); });
 input.addEventListener('select', refresh);
+document.addEventListener('selectionchange', () => { if (document.activeElement === input) refresh(); });
+window.addEventListener('resize', refresh);
+
+let drag = null;
+function pointerOffset(clientX) {
+    const characters = Array.from(input.value);
+    const width = [maskedBefore, maskedSelected, maskedAfter].reduce((sum, span) => sum + span.getBoundingClientRect().width, 0);
+    const index = width ? Math.max(0, Math.min(characters.length,
+        Math.round((clientX - mask.getBoundingClientRect().left - 15 + mask.scrollLeft) / (width / characters.length)))) : 0;
+    return characters.slice(0, index).join('').length;
+}
+function extendSelection() {
+    if (!drag) return;
+    const end = pointerOffset(drag.x);
+    input.setSelectionRange(Math.min(drag.anchor, end), Math.max(drag.anchor, end), end < drag.anchor ? 'backward' : 'forward');
+    refresh();
+    drag.frame = requestAnimationFrame(extendSelection);
+}
+input.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    event.preventDefault();
+    input.focus({preventScroll:true});
+    const offset = pointerOffset(event.clientX);
+    const anchor = event.shiftKey ? (input.selectionDirection === 'backward' ? input.selectionEnd : input.selectionStart) : offset;
+    drag = {anchor, x:event.clientX};
+    input.setPointerCapture(event.pointerId);
+    extendSelection();
+});
+input.addEventListener('pointermove', event => { if (drag) drag.x = event.clientX; });
+function stopSelection() {
+    if (!drag) return;
+    cancelAnimationFrame(drag.frame);
+    drag = null;
+}
+input.addEventListener('pointerup', event => {
+    if (!drag) return;
+    drag.x = event.clientX;
+    cancelAnimationFrame(drag.frame);
+    extendSelection();
+    stopSelection();
+});
+input.addEventListener('lostpointercapture', stopSelection);
+input.addEventListener('pointercancel', stopSelection);
+input.addEventListener('blur', stopSelection);
+input.addEventListener('dblclick', event => { event.preventDefault(); input.select(); refresh(); });
 document.getElementById('loginForm').addEventListener('submit', event => {
     event.preventDefault();
     if (input.value !== window.WINDING_CONFIG.password) {
