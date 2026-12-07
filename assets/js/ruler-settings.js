@@ -16,7 +16,9 @@
     }
     loadPromise=load();
     function open(event){
-        event?.preventDefault();previousFocus=document.activeElement;
+        event?.preventDefault();
+        if(window.WindingToolAccess?.blocked){window.alert('手機版暫不開放天使系統調整工具，請使用電腦操作。');return;}
+        previousFocus=document.activeElement;
         document.getElementById('startMenu').hidden=true;document.getElementById('start').setAttribute('aria-expanded','false');
         panel.showModal();
         if(!frame.getAttribute('src'))frame.src='tools/ruler-layout/index.html';

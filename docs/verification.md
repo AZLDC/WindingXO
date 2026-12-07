@@ -113,3 +113,6 @@ App設定聯動：`.venv\Scripts\python.exe tests/ruler_settings_check.py`驗證
 `.venv\Scripts\python.exe tests/mobile_app_check.py`使用隔離無視窗Edge及固定時鐘，驗證3000ms手勢邊界、移動重計、取消／多指／右鍵、同站巢狀iframe、游標保留位置與隱藏、安裝說明、安裝關機受阻回退與兩尺寸可見高度。Fullscreen與close使用替身驗證呼叫，不能證明實體手機網址列已收起或App已被系統關閉。
 
 錨點：`node tests/ruler_anchor_check.mjs`確認基準畫面不變，五種寬高比例下A／B左上、C右下及重疊比值不變；工具檢查另外以實際ring呼叫驗證1280×800、800×600及390×600的一致性。
+
+
+開機停頓：`.venv\Scripts\python.exe tests/boot_pause_check.py`比較停頓前後同一幀、停1秒及恢復後的連續相位與登入時間。圓環控制：`node tests/ruler_ring_settings_check.mjs`檢查十圈設定、手動密度不隨半徑變動、獨立內外緣線寬、線寬0及主要標字。`ruler_settings_check.py`包含新欄位的網頁／原生保存與重載；`mobile_tool_access_check.py`檢查手機直接網址和入口封鎖、一般AngelPlayer可用。`mobile_app_check.py`保留手機開始選單安裝操作測試。

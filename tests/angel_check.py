@@ -37,7 +37,7 @@ def run():
         page.goto((ROOT/'desktop.html').as_uri())
         click('#start')
         assert page.locator('#startMenu #fileList').count()==0
-        assert page.locator('#startMenu button').count()==3
+        assert page.locator('#startMenu button').count()==4
         expect(page.locator('#start')).to_contain_text('スタート')
         expect(page.locator('#logout')).to_contain_text('ログオフ')
         expect(page.locator('#shutdown')).to_contain_text('終了オプション')

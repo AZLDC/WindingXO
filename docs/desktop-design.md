@@ -133,3 +133,5 @@ activity.js以文字、外溢的品牌／XO及進度條矩形排除可見內容�
 
 
 各圈設定保存在groups[key].rings，長度與該組圈數一致。outerWidth／innerWidth／tickWidth為0～6px，tickStep為1～90整數度；缺少欄位補預設。三組最內圈固定預設5°，其他1°，不依半徑自動變動。ring仍以360角度位置為基礎，略過不符合間隔的細刻線，另保留主刻度與數字；線寬0不呼叫stroke，避免Canvas忽略lineWidth=0而沿用舊寬度。原生API驗證後原子保存；網頁與工具草稿／匯入／匯出均沿用版本1。保存狀態只在最後一次設定寫入完成後更新。
+
+手機調整入口由tool-access.js判斷。App內入口僅提示，不建立設定iframe；工具及預覽直接網址在首個head腳本改導至mobile.html。電腦縮窄視窗及選手機尺寸預覽仍可使用。預覽容器隱藏至零尺寸時略過定位，恢復後沿用ResizeObserver重繪。

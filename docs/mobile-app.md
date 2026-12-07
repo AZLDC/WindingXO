@@ -2,7 +2,7 @@
 
 ## 安裝到主畫面
 
-使用公開網站的HTTPS入口。Android可從Chrome／Edge的選單選「安裝應用程式」或「新增至主畫面」；iPhone／iPad可在瀏覽器分享選單選「加入主畫面」，若顯示「作為網頁App」選項則開啟。天使系統調整工具亦提供「安裝到主畫面」按鈕，支援瀏覽器安裝提示時直接開啟提示，其他情況顯示操作方式。
+使用公開網站的HTTPS入口。Android可從Chrome／Edge的選單選「安裝應用程式」或「新增至主畫面」；iPhone／iPad可在瀏覽器分享選單選「加入主畫面」，若顯示「作為網頁App」選項則開啟。開始選單提供「アプリをインストール」，電腦版天使系統調整工具亦保留「安裝到主畫面」按鈕，支援瀏覽器安裝提示時直接開啟提示，其他情況顯示操作方式。
 
 manifest以專案相對路徑設定start_url與scope，沿用既有網址及網站資料名稱。安裝識別圖示沿用Angel Player四芒星幾何，由assets/icons/winding-app.svg產生180／192／512px PNG；重建指令為`.venv\Scripts\python.exe tools/build_app_icons.py`，需要測試用Playwright及Edge。
 

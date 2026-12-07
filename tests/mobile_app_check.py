@@ -103,27 +103,21 @@ def run():
         frame=page.locator('#appFrame').element_handle().content_frame()
         frame.wait_for_selector('#start')
         frame.locator('#start').click()
-        frame.locator('#openRulerTool').click()
-        tool=frame.locator('#rulerSettingsFrame').element_handle().content_frame()
-        tool.wait_for_function('typeof appConnected!=="undefined" && appConnected')
-        tool.dispatch_event('body','pointerdown',{'pointerId':20,'pointerType':'touch','isPrimary':True,'button':0,'buttons':1,'clientX':40,'clientY':60})
-        expect(page.locator('.winding-touch-cursor')).to_have_attribute('data-visible','true')
-        page.clock.fast_forward(3000)
-        page.wait_for_function('document.documentElement.dataset.barChecks==="4"')
-        tool.dispatch_event('body','pointerup',{'pointerId':20,'pointerType':'touch','isPrimary':True,'button':0,'buttons':0,'clientX':40,'clientY':60})
-        box=frame.locator('#rulerSettingsFrame').bounding_box()
-        point=page.locator('.winding-touch-cursor').evaluate('el=>{const m=new DOMMatrix(el.style.transform);return [m.m41,m.m42];}')
-        assert abs(point[0]-(box['x']+40-hotspot[0]))<1
-        assert abs(point[1]-(box['y']+60-hotspot[1]))<1, '巢狀工具的游標座標必須換算到外層'
+        blocked=[]
+        def blocked_dialog(dialog):
+            blocked.append(dialog.message);dialog.dismiss()
+        page.once('dialog',blocked_dialog)
+        with page.expect_event('dialog'):
+            frame.locator('#openRulerTool').click()
+        assert blocked and not frame.locator('#rulerSettings').evaluate('el=>el.open')
+        assert frame.locator('#rulerSettingsFrame').get_attribute('src') is None
         instructions=[]
         def install_dialog(dialog):
-            instructions.append(dialog.message)
-            dialog.dismiss()
+            instructions.append(dialog.message);dialog.dismiss()
         page.once('dialog',install_dialog)
         with page.expect_event('dialog'):
-            tool.locator('#installApp').click()
+            frame.locator('#installApp').click()
         assert instructions and 'iPhone' in instructions[0] and 'Android' in instructions[0]
-        frame.locator('#closeRulerSettings').click()
         frame.locator('#angel').click()
         output=ROOT/'.scratch/local/mobile-app'
         for width,height in [(1280,800),(390,844)]:
