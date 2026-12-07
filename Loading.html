@@ -534,7 +534,6 @@ gl_FragColor=vec4(clamp(base*min(1.5,uAmbient+diffuse*uIntensity)+vec3(spec),0.,
             requestAnimationFrame(tick);
             addEventListener('resize', resizeLogo);
             addEventListener('winding:boot-finishing', () => {
-                progressPhase = .15 + Math.random() * .5;
                 progressPaused = true;
                 progress();
             }, {once:true});
