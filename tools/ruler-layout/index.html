@@ -11,7 +11,7 @@
 <div class="field"><label for="scale">圓尺大小（%）</label><input id="scale" type="range" min="20" max="300" step="1"><input id="scaleNumber" aria-label="圓尺大小數值" type="number" min="20" max="300" step="1"></div>
 <div class="field"><label for="hole">中央留白半徑（外半徑 %）</label><input id="hole" type="range" min="2" max="75" step="1"><input id="holeNumber" aria-label="中央留白數值" type="number" min="2" max="75" step="1"></div>
 <div class="field"><label for="brightness">本組亮度（%，中點為目前預設）</label><input id="brightness" type="range" min="0" max="200" step="1"><input id="brightnessNumber" aria-label="本組亮度數值" type="number" min="0" max="200" step="1"></div>
-<fieldset><legend>各圈速度（°／秒，由外往內）</legend><p class="hint">0 為停止。左側與右下逆時針，左上順時針。</p><div id="speedControls"></div></fieldset>
+<fieldset><legend>各圈速度、刻度與線寬（由外往內）</legend><p class="hint">速度0為停止；線寬0隱藏該線。展開各圈可手動改刻度間隔，保留主要刻度與數字，不隨半徑自動改密度。左側／右下逆時針，左上順時針。</p><div id="speedControls"></div></fieldset>
 </fieldset>
 <p class="hint">A／B固定左上、C固定右下；圓心與半徑依同一基準等比例縮放，保留A／B重疊。X／Y可超出0～100%，C的100%對齊右下角；縮小中央留白會加寬刻度帶。</p>
 <output id="metrics">等待預覽…</output>

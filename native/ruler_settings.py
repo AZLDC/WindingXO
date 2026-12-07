@@ -24,6 +24,23 @@ def validate(value):
         speeds = group.get('speeds')
         if not isinstance(speeds, list) or len(speeds) != count or any(isinstance(n, bool) or not isinstance(n, (int, float)) or not math.isfinite(n) or not 0 <= n <= 60 for n in speeds):
             raise ValueError('無效的圓尺速度。')
+        if 'rings' in group:
+            rings=group['rings']
+            if not isinstance(rings,list) or len(rings)!=count:
+                raise ValueError('無效的圓環設定。')
+            clean['rings']=[]
+            for ring in rings:
+                if not isinstance(ring,dict):
+                    raise ValueError('無效的圓環設定。')
+                clean_ring={}
+                for field,low,high in [('outerWidth',0,6),('innerWidth',0,6),('tickWidth',0,6),('tickStep',1,90)]:
+                    number=ring.get(field)
+                    if isinstance(number,bool) or not isinstance(number,(int,float)) or not math.isfinite(number) or not low<=number<=high:
+                        raise ValueError('無效的圓環數值。')
+                    if field=='tickStep' and number!=int(number):
+                        raise ValueError('刻度間隔必須為整數。')
+                    clean_ring[field]=number
+                clean['rings'].append(clean_ring)
         clean['speeds'] = speeds[:]
         groups[key] = clean
     result = {'version': 1, 'groups': groups}

@@ -5,7 +5,7 @@ const context=vm.createContext({window:{}});
 vm.runInContext(readFileSync('assets/js/ruler-layout.js','utf8'),context);
 vm.runInContext(readFileSync('assets/js/angel-visual.js','utf8'),context);
 const layout=context.window.AngelRulerLayout.normalize();
-assert.deepEqual(JSON.parse(JSON.stringify({version:layout.version,groups:layout.groups})),{version:1,groups:{
+assert.deepEqual(JSON.parse(JSON.stringify({version:layout.version,groups:Object.fromEntries(Object.entries(layout.groups).map(([key,{rings,...group}])=>[key,group]))})),{version:1,groups:{
     left:{x:-.05,y:.5,scale:.6,hole:.12,brightness:2,speeds:[5,3,4,1]},
     top:{x:-.025,y:-.02,scale:1.15,hole:.12,brightness:1.2,speeds:[4,2,3]},
     bottom:{x:1,y:1.06,scale:1.2,hole:.16,brightness:2,speeds:[5,2,3]}

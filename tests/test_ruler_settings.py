@@ -23,6 +23,16 @@ class RulerSettingsTests(unittest.TestCase):
                     store.save(changed)
                 self.assertEqual(store.read(), value)
             self.assertEqual([p.name for p in Path(folder).iterdir()], ['settings.json'])
+            for key,count in [('left',4),('top',3),('bottom',3)]:
+                value['groups'][key]['rings']=[{'outerWidth':1.6,'innerWidth':.7,'tickWidth':.4,'tickStep':5} for _ in range(count)]
+            store.save(value)
+            self.assertEqual(store.read(),value)
+            invalid=json.loads(json.dumps(value))
+            invalid['groups']['left']['rings'][0]['tickStep']=2.5
+            with self.assertRaises(ValueError):
+                store.save(invalid)
+            self.assertEqual(store.read(),value)
+
 
 
 if __name__ == '__main__':

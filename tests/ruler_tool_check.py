@@ -64,7 +64,7 @@ def run():
         assert all(abs(actual - expected) <= 1 for actual, expected in zip(pixels['b']['body'][:3], [15, 76, 136])), 'B 尺身以30%不透明度混合下層'
         for group, count in [('left', 4), ('top', 3), ('bottom', 3)]:
             page.locator('#group').select_option(group)
-            expect(page.locator('#speedControls input[type=number]')).to_have_count(count)
+            expect(page.locator('#speedControls input[id^=speed][type=number]')).to_have_count(count)
             value('x', -30)
             value('y', 130)
             assert configuration()['groups'][group]['x'] == -.3
@@ -168,11 +168,17 @@ def run():
         assert abs(page.locator('#preview').bounding_box()['y'] - preview_top) < 1, '捲動控制區不可推走預覽'
         assert page.evaluate('document.documentElement.scrollHeight<=innerHeight+1')
         page.locator('aside').evaluate('el=>el.scrollTop=0')
+        page.locator('#speedControls details').evaluate_all('items=>items.forEach(el=>el.open=true)')
         audit('desktop')
         page.screenshot(path=str(output / 'desktop.png'), full_page=True)
+        page.locator('#ring0outerWidthNumber').scroll_into_view_if_needed()
+        page.screenshot(path=str(output / 'ring-controls.png'))
+        page.locator('aside').evaluate('el=>el.scrollTop=0')
         page.locator('#viewport').select_option('390,600')
-        frame.wait_for_function('innerWidth===390 && innerHeight===600')
+        frame.wait_for_function('innerWidth===390 && innerHeight===600 && visual.width===document.getElementById("visualStage").clientWidth && visual.height===document.getElementById("visualStage").clientHeight')
+        frame.evaluate('redraw()')
         assert frame.evaluate('visual.rulerLayout.groups.left.x===-.05')
+        assert frame.locator('[data-group=left]').evaluate('el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;}'), '圓心控制點必須可命中'
         before=frame.evaluate('AngelRulerLayout.geometry("left",visual.rulerLayout.groups.left,visual.width,visual.height)')
         box=frame.locator('[data-group=left]').bounding_box()
         page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)

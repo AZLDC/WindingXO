@@ -111,7 +111,7 @@ class AngelVisual {
         return {fontSize,majorLength,innerLength:majorLength*.5,innerRadius:radius-width,numbers};
     }
 
-    ring(x, y, radius, rotation, divisions, intensity, front=false,labelEvery=30,bandWidth,brightness=1,referenceBrightness=1) {
+    ring(x, y, radius, rotation, divisions, intensity, front=false,labelEvery=30,bandWidth,brightness=1,referenceBrightness=1,style={outerWidth:1.6,innerWidth:1.6,tickWidth:1.26,tickStep:1}) {
         const ctx = this.ctx;
         const {fontSize,majorLength,innerLength,innerRadius,numbers}=this.rulerMetrics(radius,labelEvery,bandWidth);
         const majorEvery = divisions*labelEvery/360;
@@ -132,23 +132,25 @@ class AngelVisual {
             const base=channel*gain;
             return Math.round(relative<=1 ? base*relative : base+(255-base)*Math.min(1,relative-1));
         }).join(',')})`;
-        const weight=1.8;
         ctx.strokeStyle = colour(front ? [91,218,255] : [29,168,237],lineGain);
         ctx.fillStyle = colour(front ? [209,250,255] : [104,211,255],front ? Math.min(1,referenceBrightness) : Math.min(.82,lineGain*2.8));
         if(front){ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=2.5;}
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(0,0,radius,0,Math.PI*2); ctx.stroke();
-        ctx.beginPath(); ctx.arc(0,0,innerRadius,0,Math.PI*2); ctx.stroke();
+        if(style.outerWidth>0){ctx.lineWidth=style.outerWidth;ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();}
+        if(style.innerWidth>0){ctx.lineWidth=style.innerWidth;ctx.beginPath();ctx.arc(0,0,innerRadius,0,Math.PI*2);ctx.stroke();}
         for (let i = 0; i < divisions; i++) {
             const angle = i/divisions*Math.PI*2;
             const major = i%majorEvery === 0;
+            const degrees=Math.round(i/divisions*360);
+            if(!major&&degrees%style.tickStep!==0)continue;
             const fraction = major ? 1 : (i%5===0 ? .7 : .38);
             const length = majorLength*fraction;
-            ctx.lineWidth = (major ? 1.3 : .7)*weight;
-            ctx.beginPath(); ctx.moveTo(Math.cos(angle)*(radius-length),Math.sin(angle)*(radius-length));
-            ctx.lineTo(Math.cos(angle)*radius,Math.sin(angle)*radius); ctx.stroke();
-            ctx.beginPath();ctx.moveTo(Math.cos(angle)*innerRadius,Math.sin(angle)*innerRadius);
-            ctx.lineTo(Math.cos(angle)*(innerRadius+innerLength*fraction),Math.sin(angle)*(innerRadius+innerLength*fraction));ctx.stroke();
+            if(style.tickWidth>0){
+                ctx.lineWidth = style.tickWidth*(major ? 1.3/.7 : 1);
+                ctx.beginPath();ctx.moveTo(Math.cos(angle)*(radius-length),Math.sin(angle)*(radius-length));
+                ctx.lineTo(Math.cos(angle)*radius,Math.sin(angle)*radius);ctx.stroke();
+                ctx.beginPath();ctx.moveTo(Math.cos(angle)*innerRadius,Math.sin(angle)*innerRadius);
+                ctx.lineTo(Math.cos(angle)*(innerRadius+innerLength*fraction),Math.sin(angle)*(innerRadius+innerLength*fraction));ctx.stroke();
+            }
             if (major && numbers) {
                 const labelRadius=(radius-majorLength+innerRadius+innerLength)/2;
                 ctx.save(); ctx.rotate(angle); ctx.translate(labelRadius,0); ctx.rotate(Math.PI/2);
@@ -177,7 +179,7 @@ class AngelVisual {
             const group=this.rulerLayout.groups[key];
             const {x,y,radius}=window.AngelRulerLayout.geometry(key,group,w,h);
             window.AngelRulerLayout.bands(radius,labels.length,group.hole).forEach((band,i)=>
-                this.ring(x,y,band.radius,time*Math.sign(speed)*group.speeds[i]*Math.PI/180,360,opacity,front,labels[i],band.bandWidth,group.brightness,window.AngelRulerLayout.defaults.groups[key].brightness));
+                this.ring(x,y,band.radius,time*Math.sign(speed)*group.speeds[i]*Math.PI/180,360,opacity,front,labels[i],band.bandWidth,group.brightness,window.AngelRulerLayout.defaults.groups[key].brightness,group.rings[i]));
         };
         drawGroup('left',-.045,.28,false,[15,30,45,90]);
         drawGroup('bottom',-.05,.3,false,[30,45,90]);

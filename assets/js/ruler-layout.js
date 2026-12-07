@@ -2,10 +2,11 @@
 
 (() => {
     const rainDefaults=Object.freeze({x:0,y:0,width:1,height:1,start:0,density:1,length:10,speed:1,randomness:1,speedRandomness:1,glyphRandomness:true,seed:0});
+    const ringDefaults=count=>Object.freeze(Array.from({length:count},(_,i)=>Object.freeze({outerWidth:1.6,innerWidth:1.6,tickWidth:1.26,tickStep:i===count-1?5:1})));
     const defaults=Object.freeze({version:1,rain:rainDefaults,groups:Object.freeze({
-        left:Object.freeze({x:-.05,y:.5,scale:.6,hole:.12,brightness:2,speeds:Object.freeze([5,3,4,1])}),
-        top:Object.freeze({x:-.025,y:-.02,scale:1.15,hole:.12,brightness:1.2,speeds:Object.freeze([4,2,3])}),
-        bottom:Object.freeze({x:1,y:1.06,scale:1.2,hole:.16,brightness:2,speeds:Object.freeze([5,2,3])})
+        left:Object.freeze({x:-.05,y:.5,scale:.6,hole:.12,brightness:2,speeds:Object.freeze([5,3,4,1]),rings:ringDefaults(4)}),
+        top:Object.freeze({x:-.025,y:-.02,scale:1.15,hole:.12,brightness:1.2,speeds:Object.freeze([4,2,3]),rings:ringDefaults(3)}),
+        bottom:Object.freeze({x:1,y:1.06,scale:1.2,hole:.16,brightness:2,speeds:Object.freeze([5,2,3]),rings:ringDefaults(3)})
     })});
     const clamp=(value,min,max,fallback)=>Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
     function normalizeRain(input){
@@ -24,7 +25,12 @@
             groups[key]={x:clamp(value.x,-.3,1.3,base.x),y:clamp(value.y,-.3,1.3,base.y),
                 scale:clamp(value.scale,.2,3,base.scale),hole:clamp(value.hole,.02,.75,base.hole),
                 brightness:clamp(value.brightness,0,base.brightness*2,base.brightness),
-                speeds:base.speeds.map((speed,i)=>clamp(value.speeds?.[i],0,60,speed))};
+                speeds:base.speeds.map((speed,i)=>clamp(value.speeds?.[i],0,60,speed)),
+                rings:base.rings.map((style,i)=>{
+                    const ring=value.rings?.[i]||{};
+                    return {outerWidth:clamp(ring.outerWidth,0,6,style.outerWidth),innerWidth:clamp(ring.innerWidth,0,6,style.innerWidth),
+                        tickWidth:clamp(ring.tickWidth,0,6,style.tickWidth),tickStep:Math.round(clamp(ring.tickStep,1,90,style.tickStep))};
+                })};
         }
         return {version:1,groups,rain:normalizeRain(input?.rain)};
     }

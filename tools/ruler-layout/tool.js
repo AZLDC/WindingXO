@@ -51,10 +51,27 @@ function sync(save=true){
                 field.append(input);
             }
             $('speedControls').append(field);
+            const details=document.createElement('details'),summary=document.createElement('summary');
+            summary.textContent=`第 ${i+1} 圈刻度與線寬`;details.append(summary);
+            for(const [key,title,max,step] of [['outerWidth','外緣線寬（px）',6,.1],['innerWidth','內緣線寬（px）',6,.1],['tickWidth','細刻線粗細（px）',6,.01],['tickStep','細刻度間隔（°）',90,1]]){
+                const row=document.createElement('div');row.className='field';
+                const label=document.createElement('label');label.htmlFor=`ring${i}${key}`;label.textContent=title;row.append(label);
+                for(const type of ['range','number']){
+                    const input=document.createElement('input');input.type=type;input.id=`ring${i}${key}${type==='number'?'Number':''}`;
+                    input.min=key==='tickStep'?1:0;input.max=max;input.step=step;input.setAttribute('aria-label',`第 ${i+1} 圈${title}${type==='number'?'數值':''}`);
+                    input.oninput=()=>{if(Number.isFinite(input.valueAsNumber)){layout.groups[selected()].rings[i][key]=input.valueAsNumber;sync();}};
+                    row.append(input);
+                }
+                details.append(row);
+            }
+            $('speedControls').append(details);
         });
         $('speedControls').dataset.group=selected();
     }
-    group.speeds.forEach((speed,i)=>{for(const suffix of ['','Number'])$('speed'+i+suffix).value=+speed.toFixed(2);});
+    group.speeds.forEach((speed,i)=>{
+        for(const suffix of ['','Number'])$('speed'+i+suffix).value=+speed.toFixed(2);
+        for(const [key,value] of Object.entries(group.rings[i]))for(const suffix of ['','Number'])$(`ring${i}${key}${suffix}`).value=value;
+    });
     for(const [key,,,,factor] of rainFields)for(const suffix of ['','Number'])$('rain'+key+suffix).value=+(layout.rain[key]*factor).toFixed(2);
     $('rainGlyphRandomness').checked=layout.rain.glyphRandomness;
     $('json').value=JSON.stringify(layout,null,2);

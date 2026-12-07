@@ -10,6 +10,7 @@ visual.draw=time=>{
 };
 function position(){
     const stage=document.getElementById('visualStage').getBoundingClientRect();
+    if(!stage.width||!stage.height)return;
     document.querySelectorAll('.center-handle').forEach(handle=>{
         const group=visual.rulerLayout.groups[handle.dataset.group],point=window.AngelRulerLayout.geometry(handle.dataset.group,group,stage.width,stage.height);
         handle.hidden=!showHandles;handle.classList.toggle('active',handle.dataset.group===selected);

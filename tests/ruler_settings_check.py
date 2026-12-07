@@ -16,7 +16,7 @@ def run():
             context = browser.new_context(user_agent='WindingXO-Native' if native else None)
             page = context.new_page()
             errors = []
-            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.on('pageerror', lambda error: errors.append(str(error)+' | '+str(error.stack)))
             api = DesktopAPI(Path(folder) / 'texts', Path(folder) / 'ruler.json')
             if native:
                 page.expose_function('hostCall', lambda method, *args: getattr(api, method)(*args))
@@ -37,6 +37,9 @@ def run():
             tool.locator('#xNumber').fill('22')
             tool.locator('#group').select_option('top')
             tool.locator('#brightnessNumber').fill('180')
+            tool.locator('#speedControls details').first.evaluate('el=>el.open=true')
+            for field,value in [('outerWidth',3),('innerWidth',.7),('tickWidth',.4),('tickStep',7)]:
+                tool.locator('#ring0'+field+'Number').fill(str(value))
             owner.wait_for_function('angelVisual.rulerLayout.groups.left.x===.22 && angelVisual.rulerLayout.groups.top.brightness===1.8')
             for field, value in [('x', 20), ('y', 10), ('width', 50), ('height', 60), ('start', -20), ('density', 150), ('length', 20), ('speed', 200), ('randomness', 0), ('speedRandomness', 0), ('seed', 123)]:
                 tool.locator('#rain' + field + 'Number').fill(str(value))
@@ -72,10 +75,16 @@ def run():
                 assert api.read_ruler_settings()['value']['groups']['top']['brightness'] == 1.8
             else:
                 assert owner.evaluate('JSON.parse(localStorage.getItem("windingxo-ruler-settings-v1")).groups.top.brightness') == 1.8
+            owner.wait_for_function('angelVisual.rulerLayout.groups.top.rings[0].tickStep===7')
+            if native:
+                assert api.read_ruler_settings()['value']['groups']['top']['rings'][0]['innerWidth']==.7
+            else:
+                assert owner.evaluate('JSON.parse(localStorage.getItem("windingxo-ruler-settings-v1")).groups.top.rings[0].tickStep')==7
             owner.locator('#closeRulerSettings').click()
             owner = app()
             owner.wait_for_function('angelVisual.rulerLayout.groups.left.x===.22 && angelVisual.rulerLayout.groups.top.brightness===1.8')
             owner.wait_for_function('angelVisual.rulerLayout.rain.seed===123 && angelVisual.rulerLayout.rain.density===1.5 && angelVisual.rulerLayout.rain.length===20')
+            owner.wait_for_function('angelVisual.rulerLayout.groups.top.rings[0].tickStep===7&&angelVisual.rulerLayout.groups.top.rings[0].outerWidth===3')
             owner.locator('#angel').click()
             owner.locator('#openAngelRulerTool').click()
             tool = owner.locator('#rulerSettingsFrame').element_handle().content_frame()
